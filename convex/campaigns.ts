@@ -1,4 +1,5 @@
 import { mutation, query } from './_generated/server'
+import { paginationOptsValidator } from 'convex/server'
 import { v } from 'convex/values'
 
 export const createCampaign = mutation({
@@ -30,5 +31,18 @@ export const getCampaignById = query({
             .collect()
 
         return { ...campaign, deliverables }
+    },
+})
+
+export const getCampaignsList = query({
+    args: { paginationOpts: paginationOptsValidator, search: v.optional(v.string()) },
+    handler: async (ctx, { paginationOpts, search }) => {
+        if (search) {
+            return await ctx.db
+                .query('campaigns')
+                .withSearchIndex('search_name', (q) => q.search('name', search))
+                .paginate(paginationOpts)
+        }
+        return await ctx.db.query('campaigns').order('desc').paginate(paginationOpts)
     },
 })

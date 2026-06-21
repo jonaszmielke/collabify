@@ -1,0 +1,34 @@
+import { mutation, query } from './_generated/server'
+import { v } from 'convex/values'
+
+export const createCampaign = mutation({
+    args: { name: v.string(), description: v.optional(v.string()), brand: v.optional(v.string()) },
+    handler: async (ctx, args) => {
+        const campaign = {
+            name: args.name,
+            description: args.description,
+            brand: args.brand,
+            status: 'draft' as const,
+        }
+
+        const id = await ctx.db.insert('campaigns', campaign)
+
+        return { id }
+    },
+})
+
+export const getCampaignById = query({
+    args: { id: v.id('campaigns') },
+    handler: async (ctx, args) => {
+        const campaign = await ctx.db.get(args.id)
+
+        if (!campaign) return null
+
+        const deliverables = await ctx.db
+            .query('deliverables')
+            .withIndex('by_campaign_influencer', (q) => q.eq('campaignId', args.id))
+            .collect()
+
+        return { ...campaign, deliverables }
+    },
+})

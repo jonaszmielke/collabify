@@ -1,4 +1,5 @@
 import { mutation, query } from './_generated/server'
+import type { Id } from './_generated/dataModel'
 import { paginationOptsValidator } from 'convex/server'
 import { v } from 'convex/values'
 
@@ -30,7 +31,29 @@ export const getCampaignById = query({
             .withIndex('by_campaign_influencer', (q) => q.eq('campaignId', args.id))
             .collect()
 
-        return { ...campaign, deliverables }
+        const byInfluencer = new Map<
+            Id<'influencers'>,
+            { id: Id<'deliverables'>; name: string; status: (typeof deliverables)[number]['status'] }[]
+        >()
+        for (const d of deliverables) {
+            const group = byInfluencer.get(d.influencerId) ?? []
+            group.push({ id: d._id, name: d.name, status: d.status })
+            byInfluencer.set(d.influencerId, group)
+        }
+
+        const grouped = await Promise.all(
+            [...byInfluencer.entries()].map(async ([influencerId, items]) => {
+                const influencer = await ctx.db.get(influencerId)
+                return {
+                    influencer: influencer
+                        ? { name: influencer.name, handle: influencer.handle }
+                        : null,
+                    deliverables: items,
+                }
+            })
+        )
+
+        return { ...campaign, deliverables: grouped }
     },
 })
 

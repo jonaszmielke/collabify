@@ -26,9 +26,9 @@ const RootLayout = ({
     return (
         <html
             lang="en"
-            className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+            className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`}
         >
-            <body className="min-h-full flex flex-col">
+            <body className="min-h-screen flex flex-col">
                 <ConvexClientProvider>{children}</ConvexClientProvider>
             </body>
         </html>

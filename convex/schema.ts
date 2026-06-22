@@ -31,6 +31,8 @@ export default defineSchema({
         name: v.string(),
         handle: v.string(),
         platforms: v.array(platform),
+    }).searchIndex('search_name', {
+        searchField: 'name',
     }),
 
     deliverables: defineTable({

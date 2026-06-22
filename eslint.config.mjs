@@ -23,6 +23,8 @@ const eslintConfig = defineConfig([
 
     // Override default ignores of eslint-config-next.
     globalIgnores([
+        'convex/_generated',
+        'temp',
         // Default ignores of eslint-config-next:
         '.next/**',
         'out/**',

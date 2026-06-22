@@ -1,15 +1,15 @@
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Hanken_Grotesk, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { ConvexClientProvider } from '@/components/ConvexProvider'
 
-const geistSans = Geist({
-    variable: '--font-geist-sans',
+const hankenGrotesk = Hanken_Grotesk({
+    variable: '--font-hanken',
     subsets: ['latin'],
 })
 
-const geistMono = Geist_Mono({
-    variable: '--font-geist-mono',
+const jetbrainsMono = JetBrains_Mono({
+    variable: '--font-jetbrains',
     subsets: ['latin'],
 })
 
@@ -26,9 +26,9 @@ const RootLayout = ({
     return (
         <html
             lang="en"
-            className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`}
+            className={`${hankenGrotesk.variable} ${jetbrainsMono.variable} min-h-screen antialiased`}
         >
-            <body className="min-h-screen flex flex-col">
+            <body className="flex min-h-screen flex-col">
                 <ConvexClientProvider>{children}</ConvexClientProvider>
             </body>
         </html>

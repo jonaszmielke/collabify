@@ -1,26 +1,98 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+    --radius: 0.6rem;
+
+    /* Warm paper + Lime accent (from the Claude Design "Beacon warmed-up" mockup) */
+    --background: #f5f2ea;
+    --foreground: #1a1a17;
+    --card: #ffffff;
+    --card-foreground: #1a1a17;
+    --popover: #ffffff;
+    --popover-foreground: #1a1a17;
+    --primary: #d0ff6d;
+    --primary-foreground: #1a1a17;
+    --secondary: #f1ece1;
+    --secondary-foreground: #1a1a17;
+    --muted: #f1ede3;
+    --muted-foreground: #908d83;
+    --accent: #f1ede3;
+    --accent-foreground: #1a1a17;
+    --destructive: #e6431f;
+    --destructive-foreground: #ffffff;
+    --border: #ece7dc;
+    --input: #e2ddd0;
+    --ring: #d0ff6d;
+
+    /* Custom Collabify tokens (derived from the mockup's mix() helpers, Lime = light accent) */
+    --accent-soft: #f9ffed; /* active nav bg / avatar bg */
+    --accent-text: #637639; /* Lime as text on light bg; also the in_review status dot */
+    --chip-bg: #fcfff6;
+    --chip-border: #f3ffd9;
+    --chip-text: #6c813e;
+    --band: #f1ece1; /* tinted influencer band on campaign detail */
+    --band-border: #e6dfd0;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-accent-soft: var(--accent-soft);
+    --color-accent-text: var(--accent-text);
+    --color-chip-bg: var(--chip-bg);
+    --color-chip-border: var(--chip-border);
+    --color-chip-text: var(--chip-text);
+    --color-band: var(--band);
+    --color-band-border: var(--band-border);
+
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+
+    --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+    --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@keyframes livePulse {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.35;
+        transform: scale(0.7);
+    }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+    * {
+        @apply border-border;
+    }
+    body {
+        @apply bg-background text-foreground;
+        font-family: var(--font-sans);
+    }
 }

@@ -107,7 +107,7 @@ export const CampaignPageClient = ({
                 )}
                 {groups.map((group, index) => {
                     const handle = group.influencer?.handle
-                    const platforms = MOCK_PLATFORMS[index % MOCK_PLATFORMS.length]
+                    const platforms = MOCK_PLATFORMS[index % MOCK_PLATFORMS.length] ?? []
                     return (
                         <DeliverableGroupItem
                             key={handle ?? index}

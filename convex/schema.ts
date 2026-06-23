@@ -85,11 +85,15 @@ export default defineSchema({
 
     influencers: defineTable({
         name: v.string(),
-        handle: v.string(),
-        platforms: v.array(platform),
-    }).searchIndex('search_name', {
-        searchField: 'name',
-    }),
+        email: v.string(),
+        // Set by the influencer when they accept the invite and create an account.
+        handle: v.optional(v.string()),
+        platforms: v.optional(v.array(platform)),
+    })
+        .index('by_email', ['email'])
+        .searchIndex('search_name', {
+            searchField: 'name',
+        }),
 
     deliverables: defineTable({
         campaignId: v.id('campaigns'),

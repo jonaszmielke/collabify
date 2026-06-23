@@ -1,20 +1,30 @@
+import type { Id } from './_generated/dataModel'
+import type { QueryCtx } from './_generated/server'
 import { mutation, query } from './_generated/server'
-import { platform } from './schema'
 import { requireAgent, requireUser } from './users'
 import { paginationOptsValidator } from 'convex/server'
 import { v } from 'convex/values'
 
+/** An influencer has "joined" once a user account links back to their record. */
+const hasJoined = async (ctx: QueryCtx, influencerId: Id<'influencers'>): Promise<boolean> => {
+    const linkedUser = await ctx.db
+        .query('users')
+        .withIndex('by_influencer', (q) => q.eq('influencerId', influencerId))
+        .first()
+    return linkedUser !== null
+}
+
 export const createInfluencer = mutation({
-    args: { name: v.string(), handle: v.string(), platforms: v.array(platform) },
+    args: { name: v.string(), email: v.string() },
     handler: async (ctx, args) => {
         await requireAgent(ctx)
 
-        const influencer = {
+        // handle/platforms/etc. are filled in by the influencer when they accept
+        // the invite and create an account.
+        const id = await ctx.db.insert('influencers', {
             name: args.name,
-            handle: args.handle,
-            platforms: args.platforms,
-        }
-        const id = await ctx.db.insert('influencers', influencer)
+            email: args.email,
+        })
 
         return { id }
     },
@@ -29,7 +39,7 @@ export const getInfluencerById = query({
 
         if (!influencer) return null
 
-        return { ...influencer }
+        return { ...influencer, hasJoined: await hasJoined(ctx, influencer._id) }
     },
 })
 
@@ -38,12 +48,21 @@ export const getInfluencersList = query({
     handler: async (ctx, { paginationOpts, search }) => {
         await requireUser(ctx)
 
-        if (search) {
-            return await ctx.db
-                .query('influencers')
-                .withSearchIndex('search_name', (q) => q.search('name', search))
-                .paginate(paginationOpts)
+        const result = search
+            ? await ctx.db
+                  .query('influencers')
+                  .withSearchIndex('search_name', (q) => q.search('name', search))
+                  .paginate(paginationOpts)
+            : await ctx.db.query('influencers').order('desc').paginate(paginationOpts)
+
+        return {
+            ...result,
+            page: await Promise.all(
+                result.page.map(async (influencer) => ({
+                    ...influencer,
+                    hasJoined: await hasJoined(ctx, influencer._id),
+                }))
+            ),
         }
-        return await ctx.db.query('influencers').order('desc').paginate(paginationOpts)
     },
 })

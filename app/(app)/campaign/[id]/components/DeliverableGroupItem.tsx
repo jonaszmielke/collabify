@@ -10,7 +10,7 @@ type DeliverableGroup = Campaign['deliverables'][number]
 
 type DeliverableGroupItemProps = {
     group: DeliverableGroup
-    platforms: Doc<'influencers'>['platforms']
+    platforms: NonNullable<Doc<'influencers'>['platforms']>
 }
 
 export const DeliverableGroupItem = ({ group, platforms }: DeliverableGroupItemProps) => {

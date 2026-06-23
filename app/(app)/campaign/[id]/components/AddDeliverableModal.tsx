@@ -119,10 +119,12 @@ export const AddDeliverableModal = ({
                                         const match = options.find((o) => o.value === value)
                                         return match ? (
                                             <span>
-                                                {match.label}{' '}
-                                                <span className="font-mono text-accent-text">
-                                                    @{match.handle}
-                                                </span>
+                                                {match.label}
+                                                {match.handle && (
+                                                    <span className="ml-1 font-mono text-accent-text">
+                                                        @{match.handle}
+                                                    </span>
+                                                )}
                                             </span>
                                         ) : (
                                             'Select influencer'
@@ -133,7 +135,8 @@ export const AddDeliverableModal = ({
                             <SelectContent>
                                 {options.map((option) => (
                                     <SelectItem key={option.value} value={option.value}>
-                                        {option.label} @{option.handle}
+                                        {option.label}
+                                        {option.handle && ` @${option.handle}`}
                                     </SelectItem>
                                 ))}
                             </SelectContent>

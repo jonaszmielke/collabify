@@ -6,7 +6,7 @@ import { Ref } from 'react'
 import { useRouter } from 'next/navigation'
 
 type InfluencerItemProps = {
-    influencer: Doc<'influencers'>
+    influencer: Doc<'influencers'> & { hasJoined: boolean }
     stats: { followers: string; camps: number }
     ref?: Ref<HTMLDivElement>
 }
@@ -28,11 +28,25 @@ export const InfluencerItem = ({ influencer, stats, ref }: InfluencerItemProps) 
                     <div className="truncate text-[15px] font-semibold text-foreground">
                         {influencer.name}
                     </div>
-                    <div className="font-mono text-xs text-accent-text">@{influencer.handle}</div>
+                    {influencer.handle ? (
+                        <div className="font-mono text-xs text-accent-text">
+                            @{influencer.handle}
+                        </div>
+                    ) : (
+                        <div className="font-mono text-xs text-muted-foreground">
+                            {influencer.email}
+                        </div>
+                    )}
                 </div>
+                {!influencer.hasJoined && (
+                    <span className="flex h-[22px] flex-none items-center gap-1.5 rounded-full bg-muted px-2.5 text-[11px] font-medium text-muted-foreground">
+                        <span className="size-1.5 rounded-full bg-[#a1a1aa]" />
+                        Not joined
+                    </span>
+                )}
             </div>
 
-            {influencer.platforms.length > 0 && (
+            {influencer.platforms && influencer.platforms.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                     {influencer.platforms.map((platform) => (
                         <PlatformChip key={platform} platform={platform} />

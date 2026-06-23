@@ -48,7 +48,9 @@ export const InfluencerPageClient = ({
         )
     }
 
-    const platformsLabel = influencer.platforms.map((p) => PLATFORM_LABELS[p] ?? p).join(' · ')
+    const platformsLabel = (influencer.platforms ?? [])
+        .map((p) => PLATFORM_LABELS[p] ?? p)
+        .join(' · ')
 
     return (
         <div className="mx-auto flex max-w-5xl">
@@ -61,7 +63,7 @@ export const InfluencerPageClient = ({
                 </h1>
                 <div className="mt-3 flex items-center gap-3">
                     <span className="flex h-[26px] items-center rounded-[7px] bg-accent-soft px-3 font-mono text-[13px] font-semibold text-accent-text">
-                        @{influencer.handle}
+                        {influencer.handle ? `@${influencer.handle}` : influencer.email}
                     </span>
                     {platformsLabel && (
                         <span className="text-[13px] font-medium text-muted-foreground">
@@ -70,9 +72,16 @@ export const InfluencerPageClient = ({
                     )}
                 </div>
 
-                <div className="mt-4 max-w-[460px] text-[15px] leading-relaxed text-[#57564f]">
-                    {MOCK_BIO}
-                </div>
+                {!influencer.hasJoined ? (
+                    <div className="mt-4 max-w-[460px] rounded-xl border border-border bg-muted px-4 py-3 text-[13px] text-muted-foreground">
+                        This influencer hasn&apos;t joined the app yet. They&apos;ll set up their
+                        profile after accepting their email invite.
+                    </div>
+                ) : (
+                    <div className="mt-4 max-w-[460px] text-[15px] leading-relaxed text-[#57564f]">
+                        {MOCK_BIO}
+                    </div>
+                )}
 
                 <div className="mt-[26px] flex gap-3">
                     {MOCK_STATS.map((stat) => (
@@ -148,7 +157,7 @@ export const InfluencerPageClient = ({
                     </div>
                 </div>
 
-                {influencer.platforms.length > 0 && (
+                {influencer.platforms && influencer.platforms.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                         {influencer.platforms.map((platform) => (
                             <PlatformChip key={platform} platform={platform} />

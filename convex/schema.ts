@@ -23,9 +23,12 @@ export default defineSchema({
         description: v.optional(v.string()),
         brand: v.optional(v.string()),
         status: campaignStatus,
-    }).searchIndex('search_name', {
-        searchField: 'name',
-    }),
+    })
+        .index('by_status', ['status'])
+        .searchIndex('search_name', {
+            searchField: 'name',
+            filterFields: ['status'],
+        }),
 
     influencers: defineTable({
         name: v.string(),

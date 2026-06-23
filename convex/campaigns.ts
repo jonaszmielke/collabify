@@ -1,5 +1,6 @@
-import { mutation, query } from './_generated/server'
 import type { Id } from './_generated/dataModel'
+import { mutation, query } from './_generated/server'
+import { campaignStatus } from './schema'
 import { paginationOptsValidator } from 'convex/server'
 import { v } from 'convex/values'
 
@@ -33,7 +34,11 @@ export const getCampaignById = query({
 
         const byInfluencer = new Map<
             Id<'influencers'>,
-            { id: Id<'deliverables'>; name: string; status: (typeof deliverables)[number]['status'] }[]
+            {
+                id: Id<'deliverables'>
+                name: string
+                status: (typeof deliverables)[number]['status']
+            }[]
         >()
         for (const d of deliverables) {
             const group = byInfluencer.get(d.influencerId) ?? []
@@ -58,14 +63,24 @@ export const getCampaignById = query({
 })
 
 export const getCampaignsList = query({
-    args: { paginationOpts: paginationOptsValidator, search: v.optional(v.string()) },
-    handler: async (ctx, { paginationOpts, search }) => {
-        if (search) {
-            return await ctx.db
-                .query('campaigns')
-                .withSearchIndex('search_name', (q) => q.search('name', search))
-                .paginate(paginationOpts)
-        }
-        return await ctx.db.query('campaigns').order('desc').paginate(paginationOpts)
+    args: {
+        paginationOpts: paginationOptsValidator,
+        search: v.optional(v.string()),
+        status: v.optional(campaignStatus),
+    },
+    handler: async (ctx, { paginationOpts, search, status }) => {
+        const query = search
+            ? ctx.db.query('campaigns').withSearchIndex('search_name', (q) => {
+                  const matched = q.search('name', search)
+                  return status ? matched.eq('status', status) : matched
+              })
+            : status
+              ? ctx.db
+                    .query('campaigns')
+                    .withIndex('by_status', (q) => q.eq('status', status))
+                    .order('desc')
+              : ctx.db.query('campaigns').order('desc')
+
+        return await query.paginate(paginationOpts)
     },
 })

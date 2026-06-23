@@ -1,20 +1,25 @@
 'use client'
 
 import { AddCampaignModal } from './components/AddCampaignModal'
-import { StatusBadge } from '@/components/StatusBadge'
+import CampaignItem from './components/CampaignItem'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api } from '@/convex/_generated/api'
 import { useDebouncedState } from '@/hooks/useDebouncedState'
 import useFetchMoreObserver from '@/hooks/useFetchMoreObserver'
+import { cn } from '@/lib/utils'
 import { usePaginatedQuery } from 'convex/react'
-import { ChevronRight, Loader2, Search } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 
 const CAMPAIGNS_PER_PAGE = 10
 
-const FILTERS = ['All', 'Active', 'Draft', 'Completed']
+enum FILTERS {
+    ALL = 'All',
+    ACTIVE = 'Active',
+    DRAFT = 'Draft',
+    COMPLETED = 'Completed',
+}
 
 // Per-row counts aren't returned by the list query yet — mocked for display.
 const MOCK_COUNTS = [
@@ -27,15 +32,20 @@ const MOCK_COUNTS = [
 ]
 
 const HomePage = () => {
-    const router = useRouter()
-
     const [modalOpen, setModalOpen] = useState<boolean>(false)
-    const [activeFilter, setActiveFilter] = useState<string>('All')
+    const [activeFilter, setActiveFilter] = useState<FILTERS>(FILTERS.ALL)
     const [search, debouncedSearch, setSearch] = useDebouncedState<string>('', 500)
 
     const { results, status, loadMore } = usePaginatedQuery(
         api.campaigns.getCampaignsList,
-        { search: debouncedSearch.trim() ? debouncedSearch.trim() : undefined },
+        {
+            search: debouncedSearch.trim() ? debouncedSearch.trim() : undefined,
+            status: (activeFilter === FILTERS.ALL ? undefined : activeFilter.toLowerCase()) as
+                | 'draft'
+                | 'active'
+                | 'completed'
+                | undefined,
+        },
         { initialNumItems: CAMPAIGNS_PER_PAGE }
     )
     const { lastElementRef } = useFetchMoreObserver({
@@ -75,19 +85,24 @@ const HomePage = () => {
                     />
                 </div>
                 <div className="flex gap-1.5">
-                    {FILTERS.map((filter) => (
-                        <button
-                            key={filter}
-                            onClick={() => setActiveFilter(filter)}
-                            className={
-                                activeFilter === filter
-                                    ? 'flex h-[30px] items-center rounded-lg bg-foreground px-3 text-[13px] font-medium text-background'
-                                    : 'flex h-[30px] items-center rounded-lg border border-border px-3 text-[13px] font-medium text-muted-foreground hover:bg-muted'
-                            }
-                        >
-                            {filter}
-                        </button>
-                    ))}
+                    {Object.values(FILTERS).map((filter) => {
+                        const isActive = activeFilter === filter
+
+                        return (
+                            <button
+                                key={filter}
+                                onClick={() => setActiveFilter(filter)}
+                                className={cn(
+                                    'flex h-[30px] items-center rounded-lg px-3 text-[13px] font-medium',
+                                    isActive
+                                        ? 'bg-foreground text-background'
+                                        : 'border border-border text-muted-foreground hover:bg-muted'
+                                )}
+                            >
+                                {filter}
+                            </button>
+                        )
+                    })}
                 </div>
                 <span className="ml-auto font-mono text-xs text-muted-foreground">
                     sorted · recent
@@ -98,52 +113,12 @@ const HomePage = () => {
                 {results.map((campaign, index) => {
                     const counts = MOCK_COUNTS[index % MOCK_COUNTS.length]
                     return (
-                        <div
+                        <CampaignItem
                             key={campaign._id}
-                            onClick={() => router.push(`/campaign/${campaign._id}`)}
+                            campaign={campaign}
+                            counts={counts}
                             ref={index === results.length - 1 ? lastElementRef : null}
-                            className="flex cursor-pointer items-center gap-4 rounded-[11px] border border-border bg-card p-4 transition-all hover:-translate-y-px hover:border-[#ddd6c6] hover:shadow-[0_6px_18px_-8px_rgba(40,30,10,.18)]"
-                        >
-                            <div
-                                className="flex size-[38px] flex-none items-center justify-center rounded-[9px] font-mono text-[11px] font-semibold text-muted-foreground"
-                                style={{
-                                    background:
-                                        'repeating-linear-gradient(135deg,#f0ebe0 0 6px,#e6e0d2 6px 12px)',
-                                }}
-                            >
-                                IMG
-                            </div>
-                            <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2.5">
-                                    <span className="text-[15px] font-semibold text-foreground">
-                                        {campaign.name}
-                                    </span>
-                                    {campaign.brand && (
-                                        <>
-                                            <span className="text-xs text-muted-foreground">·</span>
-                                            <span className="text-xs font-medium text-muted-foreground">
-                                                {campaign.brand}
-                                            </span>
-                                        </>
-                                    )}
-                                </div>
-                                {campaign.description && (
-                                    <div className="mt-1 truncate text-[13px] text-muted-foreground">
-                                        {campaign.description}
-                                    </div>
-                                )}
-                            </div>
-                            <div className="text-right">
-                                <div className="text-[13px] font-semibold text-[#3f3e38]">
-                                    {counts.dels} deliverables
-                                </div>
-                                <div className="text-xs text-muted-foreground">
-                                    {counts.infs} influencers
-                                </div>
-                            </div>
-                            <StatusBadge status={campaign.status} />
-                            <ChevronRight className="size-4 text-muted-foreground/60" />
-                        </div>
+                        />
                     )
                 })}
 

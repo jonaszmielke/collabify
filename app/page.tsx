@@ -15,7 +15,7 @@ const LandingPage = () => {
             <p className="max-w-sm text-center text-muted-foreground">
                 Influencer collaboration, automated.
             </p>
-            <Button size="lg" render={<Link href="/home" />}>
+            <Button size="lg" nativeButton={false} render={<Link href="/home" />}>
                 Go to dashboard →
             </Button>
         </div>

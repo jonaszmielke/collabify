@@ -1,7 +1,7 @@
 'use client'
 
 import { AddInfluencerModal } from './components/AddInfluencerModal'
-import { PlatformChip } from '@/components/PlatformChip'
+import { InfluencerItem } from './components/InfluencerItem'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api } from '@/convex/_generated/api'
@@ -10,7 +10,6 @@ import useFetchMoreObserver from '@/hooks/useFetchMoreObserver'
 import { usePaginatedQuery } from 'convex/react'
 import { Plus, Search } from 'lucide-react'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 
 const INFLUENCERS_PER_PAGE = 10
 
@@ -24,18 +23,7 @@ const MOCK_STATS = [
     { followers: '176K', camps: 1 },
 ]
 
-const initialsOf = (name: string) =>
-    name
-        .split(' ')
-        .map((part) => part[0])
-        .filter(Boolean)
-        .slice(0, 2)
-        .join('')
-        .toUpperCase()
-
 const InfluencersListPage = () => {
-    const router = useRouter()
-
     const [modalOpen, setModalOpen] = useState<boolean>(false)
     const [search, debouncedSearch, setSearch] = useDebouncedState<string>('', 500)
 
@@ -90,53 +78,12 @@ const InfluencersListPage = () => {
                 {results.map((influencer, index) => {
                     const stats = MOCK_STATS[index % MOCK_STATS.length]
                     return (
-                        <div
+                        <InfluencerItem
                             key={influencer._id}
-                            onClick={() => router.push(`/influencers/${influencer._id}`)}
+                            influencer={influencer}
+                            stats={stats}
                             ref={index === results.length - 1 ? lastElementRef : null}
-                            className="flex cursor-pointer flex-col gap-3.5 rounded-[13px] border border-border bg-card p-[18px] transition-all hover:-translate-y-px hover:border-[#ddd6c6] hover:shadow-[0_6px_18px_-8px_rgba(40,30,10,.18)]"
-                        >
-                            <div className="flex items-start gap-3">
-                                <div className="flex size-[46px] flex-none items-center justify-center rounded-full bg-accent-soft font-mono text-sm font-semibold text-accent-text">
-                                    {initialsOf(influencer.name)}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <div className="truncate text-[15px] font-semibold text-foreground">
-                                        {influencer.name}
-                                    </div>
-                                    <div className="font-mono text-xs text-accent-text">
-                                        @{influencer.handle}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {influencer.platforms.length > 0 && (
-                                <div className="flex flex-wrap gap-1.5">
-                                    {influencer.platforms.map((platform) => (
-                                        <PlatformChip key={platform} platform={platform} />
-                                    ))}
-                                </div>
-                            )}
-
-                            <div className="flex border-t border-[#f3efe5] pt-3.5">
-                                <div className="flex-1">
-                                    <div className="text-base font-bold text-foreground">
-                                        {stats.followers}
-                                    </div>
-                                    <div className="text-[11px] text-muted-foreground">
-                                        Followers
-                                    </div>
-                                </div>
-                                <div className="flex-1">
-                                    <div className="text-base font-bold text-foreground">
-                                        {stats.camps}
-                                    </div>
-                                    <div className="text-[11px] text-muted-foreground">
-                                        Campaigns
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        />
                     )
                 })}
             </div>

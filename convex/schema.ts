@@ -1,3 +1,5 @@
+import { UserRole } from '../types/user'
+import { authTables } from '@convex-dev/auth/server'
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
 
@@ -18,6 +20,18 @@ export const deliverableStatus = v.union(
 )
 
 export default defineSchema({
+    ...authTables,
+
+    // Lean identity table. Convex Auth manages credentials in authAccounts;
+    // role-specific influencer data lives in the `influencers` table.
+    users: defineTable({
+        name: v.optional(v.string()),
+        email: v.optional(v.string()),
+        emailVerificationTime: v.optional(v.number()),
+        image: v.optional(v.id('_storage')),
+        role: v.union(v.literal(UserRole.AGENT), v.literal(UserRole.INFLUENCER)),
+    }).index('email', ['email']),
+
     campaigns: defineTable({
         name: v.string(),
         description: v.optional(v.string()),

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Hanken_Grotesk, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { ConvexClientProvider } from '@/components/ConvexProvider'
+import { ConvexAuthNextjsServerProvider } from '@convex-dev/auth/nextjs/server'
 
 const hankenGrotesk = Hanken_Grotesk({
     variable: '--font-hanken',
@@ -24,14 +25,16 @@ const RootLayout = ({
     children: React.ReactNode
 }>) => {
     return (
-        <html
-            lang="en"
-            className={`${hankenGrotesk.variable} ${jetbrainsMono.variable} min-h-screen antialiased`}
-        >
-            <body className="flex min-h-screen flex-col">
-                <ConvexClientProvider>{children}</ConvexClientProvider>
-            </body>
-        </html>
+        <ConvexAuthNextjsServerProvider>
+            <html
+                lang="en"
+                className={`${hankenGrotesk.variable} ${jetbrainsMono.variable} min-h-screen antialiased`}
+            >
+                <body className="flex min-h-screen flex-col">
+                    <ConvexClientProvider>{children}</ConvexClientProvider>
+                </body>
+            </html>
+        </ConvexAuthNextjsServerProvider>
     )
 }
 

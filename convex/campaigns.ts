@@ -1,12 +1,15 @@
 import type { Id } from './_generated/dataModel'
 import { mutation, query } from './_generated/server'
 import { campaignStatus } from './schema'
+import { requireAgent, requireUser } from './users'
 import { paginationOptsValidator } from 'convex/server'
 import { v } from 'convex/values'
 
 export const createCampaign = mutation({
     args: { name: v.string(), description: v.optional(v.string()), brand: v.optional(v.string()) },
     handler: async (ctx, args) => {
+        await requireAgent(ctx)
+
         const campaign = {
             name: args.name,
             description: args.description,
@@ -23,6 +26,8 @@ export const createCampaign = mutation({
 export const getCampaignById = query({
     args: { id: v.id('campaigns') },
     handler: async (ctx, args) => {
+        await requireUser(ctx)
+
         const campaign = await ctx.db.get(args.id)
 
         if (!campaign) return null
@@ -69,6 +74,8 @@ export const getCampaignsList = query({
         status: v.optional(campaignStatus),
     },
     handler: async (ctx, { paginationOpts, search, status }) => {
+        await requireUser(ctx)
+
         const query = search
             ? ctx.db.query('campaigns').withSearchIndex('search_name', (q) => {
                   const matched = q.search('name', search)

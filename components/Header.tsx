@@ -1,5 +1,6 @@
 'use client'
 
+import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -49,13 +50,7 @@ export const Header = () => {
                 })}
             </nav>
 
-            <div
-                className="size-8 rounded-full"
-                style={{
-                    background:
-                        'repeating-linear-gradient(135deg,#ece6da 0 5px,#e2dccd 5px 10px)',
-                }}
-            />
+            <ProfileAvatar />
         </header>
     )
 }

@@ -3,6 +3,7 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { api } from '@/convex/_generated/api'
 import { Doc } from '@/convex/_generated/dataModel'
 import { FunctionReturnType } from 'convex/server'
+import Link from 'next/link'
 
 type Campaign = NonNullable<FunctionReturnType<typeof api.campaigns.getCampaignById>>
 type DeliverableGroup = Campaign['deliverables'][number]
@@ -37,8 +38,9 @@ export const DeliverableGroupItem = ({ group, platforms }: DeliverableGroupItemP
             </div>
 
             {group.deliverables.map((deliverable) => (
-                <div
+                <Link
                     key={deliverable.id}
+                    href={`/deliverable/${deliverable.id}`}
                     className="flex items-center gap-3.5 border-t border-[#f3efe5] px-4 py-3 transition-colors hover:bg-[#faf8f2]"
                 >
                     <span className="size-[5px] flex-none rounded-full bg-[#d8d1c2]" />
@@ -46,7 +48,7 @@ export const DeliverableGroupItem = ({ group, platforms }: DeliverableGroupItemP
                         {deliverable.name}
                     </span>
                     <StatusBadge status={deliverable.status} />
-                </div>
+                </Link>
             ))}
         </div>
     )

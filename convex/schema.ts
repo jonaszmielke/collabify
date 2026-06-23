@@ -11,10 +11,43 @@ export const campaignStatus = v.union(
 
 export const platform = v.union(v.literal('tiktok'), v.literal('instagram'), v.literal('youtube'))
 
-export const deliverableStatus = v.union(
+// The format an influencer must produce. Discriminates `mediaContent`.
+export const deliverableType = v.union(
+    v.literal('POST'),
+    v.literal('CAROUSEL'),
+    v.literal('REEL'),
+    v.literal('STORY'),
+    v.literal('VIDEO')
+)
+
+// Status of a single submission round.
+export const submissionStatus = v.union(
+    v.literal('draft'),
+    v.literal('submitted'),
+    v.literal('approved'),
+    v.literal('changes_requested')
+)
+
+// The influencer's media for a round. Caption is hoisted to a shared `text`
+// field on the submission row; `content` carries the media, discriminated by type.
+export const mediaContent = v.union(
+    v.object({ type: v.literal('POST'), imageId: v.optional(v.id('_storage')) }),
+    v.object({
+        type: v.union(v.literal('VIDEO'), v.literal('REEL')),
+        videoId: v.id('_storage'),
+    }),
+    v.object({ type: v.literal('STORY'), mediaId: v.optional(v.id('_storage')) }),
+    v.object({ type: v.literal('CAROUSEL'), imageIds: v.optional(v.array(v.id('_storage'))) })
+)
+
+// The *derived* deliverable status — computed from the latest submission plus the
+// deliverable's assigned/posted state. Never stored on a row; used for return
+// typing and StatusBadge.
+export const derivedDeliverableStatus = v.union(
     v.literal('assigned'),
-    v.literal('draft_submitted'),
+    v.literal('draft'),
     v.literal('in_review'),
+    v.literal('changes_requested'),
     v.literal('approved'),
     v.literal('posted')
 )
@@ -30,7 +63,13 @@ export default defineSchema({
         emailVerificationTime: v.optional(v.number()),
         image: v.optional(v.id('_storage')),
         role: v.union(v.literal(UserRole.AGENT), v.literal(UserRole.INFLUENCER)),
-    }).index('email', ['email']),
+        // Set iff role === INFLUENCER — links the user to their influencer record.
+        // Invariant enforced in code (requireInfluencer), not the schema, because
+        // Convex Auth patches this doc and role flips agent→influencer at invite time.
+        influencerId: v.optional(v.id('influencers')),
+    })
+        .index('email', ['email'])
+        .index('by_influencer', ['influencerId']),
 
     campaigns: defineTable({
         name: v.string(),
@@ -56,10 +95,26 @@ export default defineSchema({
         campaignId: v.id('campaigns'),
         influencerId: v.id('influencers'),
         name: v.string(),
-        status: deliverableStatus,
-        draftUrl: v.optional(v.string()),
+        platform: platform,
+        format: deliverableType,
+        brief: v.optional(v.string()),
+        references: v.optional(v.array(v.id('_storage'))),
+        // Presence ⇒ the deliverable is live (terminal 'posted' state).
+        postedAt: v.optional(v.number()),
+        livePostUrl: v.optional(v.string()),
     })
         .index('by_campaign', ['campaignId'])
         .index('by_influencer', ['influencerId'])
         .index('by_campaign_influencer', ['campaignId', 'influencerId']),
+
+    // Append-only review rounds (the "PR"). One row per round; revisions append.
+    // Latest row drives the deliverable's derived status.
+    submissions: defineTable({
+        deliverableId: v.id('deliverables'),
+        text: v.string(), // caption
+        content: mediaContent,
+        status: submissionStatus,
+        feedback: v.optional(v.string()), // agent's note for this round
+        reviewedBy: v.optional(v.id('users')), // agent who approved / requested changes
+    }).index('by_deliverable', ['deliverableId']),
 })

@@ -19,9 +19,12 @@ import {
     SelectValue,
 } from '@/components/ui/select'
 import { api } from '@/convex/_generated/api'
-import { Id } from '@/convex/_generated/dataModel'
+import { Doc, Id } from '@/convex/_generated/dataModel'
 import { useMutation, usePaginatedQuery } from 'convex/react'
 import { useMemo, useState } from 'react'
+
+type Platform = Doc<'deliverables'>['platform']
+type DeliverableFormat = Doc<'deliverables'>['format']
 
 type AddDeliverableModalProps = {
     open: boolean
@@ -31,8 +34,18 @@ type AddDeliverableModalProps = {
     campaignBrand?: string
 }
 
-const PLATFORM_OPTIONS = ['Instagram', 'TikTok', 'YouTube']
-const FORMAT_OPTIONS = ['Reel', 'Post', 'Story', 'Video', 'Short']
+const PLATFORM_OPTIONS: { value: Platform; label: string }[] = [
+    { value: 'instagram', label: 'Instagram' },
+    { value: 'tiktok', label: 'TikTok' },
+    { value: 'youtube', label: 'YouTube' },
+]
+const FORMAT_OPTIONS: { value: DeliverableFormat; label: string }[] = [
+    { value: 'POST', label: 'Post' },
+    { value: 'CAROUSEL', label: 'Carousel' },
+    { value: 'REEL', label: 'Reel' },
+    { value: 'STORY', label: 'Story' },
+    { value: 'VIDEO', label: 'Video' },
+]
 
 export const AddDeliverableModal = ({
     open,
@@ -43,9 +56,8 @@ export const AddDeliverableModal = ({
 }: AddDeliverableModalProps) => {
     const [name, setName] = useState<string>('')
     const [influencerId, setInfluencerId] = useState<Id<'influencers'> | null>(null)
-    // Inert — not yet in the schema, displayed-only for now.
-    const [platform, setPlatform] = useState<string>('Instagram')
-    const [format, setFormat] = useState<string>('Reel')
+    const [platform, setPlatform] = useState<Platform>('instagram')
+    const [format, setFormat] = useState<DeliverableFormat>('POST')
 
     const influencers = usePaginatedQuery(
         api.influencers.getInfluencersList,
@@ -74,6 +86,8 @@ export const AddDeliverableModal = ({
             campaignId,
             influencerId,
             name: name.trim(),
+            platform,
+            format,
         })
 
         onOpenChange(false)
@@ -97,9 +111,7 @@ export const AddDeliverableModal = ({
                         <Label>Influencer</Label>
                         <Select
                             value={influencerId ?? ''}
-                            onValueChange={(value) =>
-                                setInfluencerId(value as Id<'influencers'>)
-                            }
+                            onValueChange={(value) => setInfluencerId(value as Id<'influencers'>)}
                         >
                             <SelectTrigger className="h-11 w-full">
                                 <SelectValue placeholder="Select influencer">
@@ -133,15 +145,15 @@ export const AddDeliverableModal = ({
                             <Label>Platform</Label>
                             <Select
                                 value={platform}
-                                onValueChange={(value) => setPlatform(value ?? '')}
+                                onValueChange={(value) => setPlatform(value as Platform)}
                             >
                                 <SelectTrigger className="h-10 w-full">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {PLATFORM_OPTIONS.map((option) => (
-                                        <SelectItem key={option} value={option}>
-                                            {option}
+                                        <SelectItem key={option.value} value={option.value}>
+                                            {option.label}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -151,15 +163,15 @@ export const AddDeliverableModal = ({
                             <Label>Format</Label>
                             <Select
                                 value={format}
-                                onValueChange={(value) => setFormat(value ?? '')}
+                                onValueChange={(value) => setFormat(value as DeliverableFormat)}
                             >
                                 <SelectTrigger className="h-10 w-full">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {FORMAT_OPTIONS.map((option) => (
-                                        <SelectItem key={option} value={option}>
-                                            {option}
+                                        <SelectItem key={option.value} value={option.value}>
+                                            {option.label}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>

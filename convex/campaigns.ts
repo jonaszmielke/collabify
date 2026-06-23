@@ -1,5 +1,6 @@
 import type { Id } from './_generated/dataModel'
 import { mutation, query } from './_generated/server'
+import { deriveStatus, getLatestSubmission } from './deliverables'
 import { campaignStatus } from './schema'
 import { requireAgent, requireUser } from './users'
 import { paginationOptsValidator } from 'convex/server'
@@ -37,17 +38,25 @@ export const getCampaignById = query({
             .withIndex('by_campaign_influencer', (q) => q.eq('campaignId', args.id))
             .collect()
 
+        // Status is derived from each deliverable's latest submission round.
+        const withStatus = await Promise.all(
+            deliverables.map(async (d) => ({
+                d,
+                status: deriveStatus(d, await getLatestSubmission(ctx, d._id)),
+            }))
+        )
+
         const byInfluencer = new Map<
             Id<'influencers'>,
             {
                 id: Id<'deliverables'>
                 name: string
-                status: (typeof deliverables)[number]['status']
+                status: ReturnType<typeof deriveStatus>
             }[]
         >()
-        for (const d of deliverables) {
+        for (const { d, status } of withStatus) {
             const group = byInfluencer.get(d.influencerId) ?? []
-            group.push({ id: d._id, name: d.name, status: d.status })
+            group.push({ id: d._id, name: d.name, status })
             byInfluencer.set(d.influencerId, group)
         }
 

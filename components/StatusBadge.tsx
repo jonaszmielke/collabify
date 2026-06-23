@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils'
 
 type StatusMeta = { label: string; dot: string }
 
-// Covers both campaign and deliverable statuses (keys are unique across both unions).
+// Covers both campaign and deliverable statuses. `draft` is shared by both.
 const STATUS: Record<string, StatusMeta> = {
     // campaigns
     draft: { label: 'Draft', dot: '#a1a1aa' },
@@ -10,10 +10,10 @@ const STATUS: Record<string, StatusMeta> = {
     completed: { label: 'Completed', dot: '#1a1a17' },
     // deliverables
     assigned: { label: 'Assigned', dot: '#a1a1aa' },
-    draft_submitted: { label: 'Draft submitted', dot: '#f59e0b' },
     in_review: { label: 'In review', dot: 'var(--accent-text)' },
+    changes_requested: { label: 'Changes requested', dot: '#ea7a2a' },
     approved: { label: 'Approved', dot: '#16a34a' },
-    posted: { label: 'Posted', dot: '#2563eb' },
+    posted: { label: 'Posted', dot: '#16a34a' },
 }
 
 type StatusBadgeProps = {

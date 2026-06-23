@@ -1,4 +1,4 @@
-import type { Doc } from './_generated/dataModel'
+import type { Doc, Id } from './_generated/dataModel'
 import type { QueryCtx } from './_generated/server'
 import { mutation, query } from './_generated/server'
 import { UserRole } from '../types/user'
@@ -57,6 +57,30 @@ export const requireUser = async (ctx: QueryCtx): Promise<Doc<'users'>> => {
 export const requireAgent = async (ctx: QueryCtx): Promise<Doc<'users'>> => {
     const user = await requireUser(ctx)
     if (user.role !== UserRole.AGENT) throw new Error('Forbidden: agents only')
+
+    return user
+}
+
+/** A user known to be an influencer — `influencerId` narrowed to non-optional. */
+type InfluencerUser = Doc<'users'> & { influencerId: Id<'influencers'> }
+
+/** Loads the authenticated user and asserts the INFLUENCER role + link, or throws. */
+export const requireInfluencer = async (ctx: QueryCtx): Promise<InfluencerUser> => {
+    const user = await requireUser(ctx)
+    if (user.role !== UserRole.INFLUENCER || !user.influencerId)
+        throw new Error('Forbidden: influencers only')
+
+    return user as InfluencerUser
+}
+
+/** Asserts the signed-in influencer owns `deliverable` (is its assignee), or throws. */
+export const requireAssignedInfluencer = async (
+    ctx: QueryCtx,
+    deliverable: Doc<'deliverables'>
+): Promise<InfluencerUser> => {
+    const user = await requireInfluencer(ctx)
+    if (user.influencerId !== deliverable.influencerId)
+        throw new Error('Forbidden: not your deliverable')
 
     return user
 }

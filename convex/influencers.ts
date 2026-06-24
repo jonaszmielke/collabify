@@ -1,6 +1,7 @@
 import type { Id } from './_generated/dataModel'
 import type { QueryCtx } from './_generated/server'
 import { mutation, query } from './_generated/server'
+import { sendInviteEmail } from './invites'
 import { requireAgent, requireUser } from './users'
 import { paginationOptsValidator } from 'convex/server'
 import { v } from 'convex/values'
@@ -17,13 +18,23 @@ const hasJoined = async (ctx: QueryCtx, influencerId: Id<'influencers'>): Promis
 export const createInfluencer = mutation({
     args: { name: v.string(), email: v.string() },
     handler: async (ctx, args) => {
-        await requireAgent(ctx)
+        const agent = await requireAgent(ctx)
 
         // handle/platforms/etc. are filled in by the influencer when they accept
         // the invite and create an account.
         const id = await ctx.db.insert('influencers', {
             name: args.name,
             email: args.email,
+        })
+
+        // Mint a single-use invite token and email the setup link.
+        const token = crypto.randomUUID()
+        await ctx.db.insert('invites', { influencerId: id, token })
+        await sendInviteEmail(ctx, {
+            name: args.name,
+            agentName: agent.name,
+            email: args.email,
+            token,
         })
 
         return { id }

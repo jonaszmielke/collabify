@@ -89,11 +89,21 @@ export default defineSchema({
         // Set by the influencer when they accept the invite and create an account.
         handle: v.optional(v.string()),
         platforms: v.optional(v.array(platform)),
+        bio: v.optional(v.string()),
     })
         .index('by_email', ['email'])
         .searchIndex('search_name', {
             searchField: 'name',
         }),
+
+    // Single-use invite tokens minted when an agent creates an influencer.
+    // The token travels in the emailed setup link; consumed on acceptance.
+    invites: defineTable({
+        influencerId: v.id('influencers'),
+        token: v.string(),
+    })
+        .index('by_token', ['token'])
+        .index('by_influencer', ['influencerId']),
 
     deliverables: defineTable({
         campaignId: v.id('campaigns'),

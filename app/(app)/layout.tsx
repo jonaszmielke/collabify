@@ -1,9 +1,12 @@
+import { getCurrentUserServer } from './actions/getCurrentUserServer'
 import { Header } from '@/components/Header'
 
-const AppLayout = ({ children }: { children: React.ReactNode }) => {
+const AppLayout = async ({ children }: { children: React.ReactNode }) => {
+    const me = await getCurrentUserServer()
+
     return (
         <>
-            <Header />
+            <Header role={me?.role} />
             <main className="flex-1">{children}</main>
         </>
     )

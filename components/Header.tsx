@@ -2,21 +2,27 @@
 
 import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { cn } from '@/lib/utils'
+import { UserRole } from '@/types/user'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 type NavLink = {
     name: string
     href: string
+    // Routes hidden from influencers (agent-only tools).
+    agentOnly?: boolean
 }
 
 const links: NavLink[] = [
     { name: 'Home', href: '/home' },
-    { name: 'Influencers', href: '/influencers' },
+    { name: 'Influencers', href: '/influencers', agentOnly: true },
 ]
 
-export const Header = () => {
+export const Header = ({ role }: { role?: UserRole }) => {
     const pathname = usePathname()
+    const visibleLinks = links.filter(
+        (link) => !(link.agentOnly && role === UserRole.INFLUENCER)
+    )
 
     return (
         <header className="flex h-[60px] flex-none items-center justify-between border-b border-border bg-card px-[26px]">
@@ -30,7 +36,7 @@ export const Header = () => {
             </Link>
 
             <nav className="flex gap-1.5">
-                {links.map((link) => {
+                {visibleLinks.map((link) => {
                     const active =
                         pathname === link.href || pathname.startsWith(`${link.href}/`)
                     return (

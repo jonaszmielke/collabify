@@ -3,7 +3,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import type { QueryCtx } from './_generated/server'
 import { mutation, query } from './_generated/server'
 import { deliverableType, platform } from './schema'
-import { requireAgent, requireAssignedInfluencer, requireUser } from './users'
+import { requireAgent, requireAssignedInfluencer, requireInfluencer, requireUser } from './users'
 import { v } from 'convex/values'
 
 type DerivedStatus =
@@ -149,6 +149,59 @@ export const markPosted = mutation({
         if (!/^https?:\/\/\S+$/.test(url)) throw new Error('A valid live post URL is required')
 
         await ctx.db.patch(deliverableId, { postedAt: Date.now(), livePostUrl: url })
+    },
+})
+
+/**
+ * The signed-in influencer's own deliverables, grouped by campaign. Read-only;
+ * powers the influencer home page. Status is derived per deliverable.
+ */
+export const getMyDeliverables = query({
+    args: {},
+    handler: async (ctx) => {
+        const user = await requireInfluencer(ctx)
+
+        const deliverables = await ctx.db
+            .query('deliverables')
+            .withIndex('by_influencer', (q) => q.eq('influencerId', user.influencerId))
+            .collect()
+
+        const withStatus = await Promise.all(
+            deliverables.map(async (d) => ({
+                d,
+                status: deriveStatus(d, await getLatestSubmission(ctx, d._id)),
+            }))
+        )
+
+        const byCampaign = new Map<
+            Id<'campaigns'>,
+            {
+                id: Id<'deliverables'>
+                name: string
+                platform: Doc<'deliverables'>['platform']
+                format: Doc<'deliverables'>['format']
+                status: ReturnType<typeof deriveStatus>
+            }[]
+        >()
+        for (const { d, status } of withStatus) {
+            const group = byCampaign.get(d.campaignId) ?? []
+            group.push({ id: d._id, name: d.name, platform: d.platform, format: d.format, status })
+            byCampaign.set(d.campaignId, group)
+        }
+
+        const groups = await Promise.all(
+            [...byCampaign.entries()].map(async ([campaignId, items]) => {
+                const campaign = await ctx.db.get(campaignId)
+                return {
+                    campaign: campaign
+                        ? { _id: campaign._id, name: campaign.name, brand: campaign.brand ?? null }
+                        : null,
+                    deliverables: items,
+                }
+            })
+        )
+
+        return { influencerName: user.name ?? null, groups }
     },
 })
 

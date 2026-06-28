@@ -1,4 +1,5 @@
 import { initialsOf, Round, RoundMedia, timeAgo } from './types'
+import Image from 'next/image'
 
 const HATCH = 'repeating-linear-gradient(135deg,#ece6da 0 9px,#e2dccd 9px 18px)'
 
@@ -27,14 +28,17 @@ const MediaPreview = ({ media }: { media: RoundMedia }) => {
         case 'POST':
             return (
                 <div
-                    className="flex h-[258px] w-[206px] items-end overflow-hidden rounded-[9px] p-[11px]"
+                    className="relative flex h-[258px] w-[206px] items-end overflow-hidden rounded-[9px] p-[11px]"
                     style={{ background: HATCH }}
                 >
                     {media.imageUrl ? (
-                        <img
+                        <Image
                             src={media.imageUrl}
                             alt=""
-                            className="absolute inset-0 size-full object-cover"
+                            fill
+                            priority
+                            sizes="206px"
+                            className="object-cover"
                         />
                     ) : (
                         <span className="font-mono text-[11px] font-medium text-[#a8a498]">
@@ -56,7 +60,7 @@ const MediaPreview = ({ media }: { media: RoundMedia }) => {
                         <>
                             <div className="flex size-full items-center justify-center">
                                 <div className="flex size-[46px] items-center justify-center rounded-full bg-[#1a1a17]/50">
-                                    <div className="ml-1 size-0 border-y-[8px] border-l-[13px] border-y-transparent border-l-white" />
+                                    <div className="ml-1 size-0 border-y-8 border-l-13 border-y-transparent border-l-white" />
                                 </div>
                             </div>
                             <span className="absolute bottom-[11px] left-[10px] rounded-[5px] bg-[#1a1a17]/50 px-[7px] py-0.5 font-mono text-[11px] font-medium text-white">
@@ -73,7 +77,14 @@ const MediaPreview = ({ media }: { media: RoundMedia }) => {
                     style={{ background: HATCH }}
                 >
                     {media.mediaUrl ? (
-                        <img src={media.mediaUrl} alt="" className="size-full object-cover" />
+                        <Image
+                            src={media.mediaUrl}
+                            alt=""
+                            fill
+                            priority
+                            sizes="174px"
+                            className="object-cover"
+                        />
                     ) : (
                         <>
                             <div className="absolute inset-x-[9px] top-[9px] flex gap-1">
@@ -97,14 +108,17 @@ const MediaPreview = ({ media }: { media: RoundMedia }) => {
                         {tiles.map((url, i) => (
                             <div
                                 key={i}
-                                className="flex h-[128px] w-[102px] items-end overflow-hidden rounded-lg p-[7px]"
+                                className="relative flex h-[128px] w-[102px] items-end overflow-hidden rounded-lg p-[7px]"
                                 style={{ background: HATCH }}
                             >
                                 {url ? (
-                                    <img
+                                    <Image
                                         src={url}
                                         alt=""
-                                        className="absolute inset-0 size-full object-cover"
+                                        fill
+                                        priority
+                                        sizes="102px"
+                                        className="object-cover"
                                     />
                                 ) : (
                                     <span className="font-mono text-[10px] font-medium text-[#a8a498]">
@@ -136,7 +150,7 @@ export const SubmissionRound = ({ round, authorName }: { round: Round; authorNam
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                         <span className="text-sm font-semibold text-foreground">{authorName}</span>
-                        <span className="flex h-[18px] items-center rounded-[5px] bg-[#eef7d6] px-[7px] font-mono text-[10px] font-semibold uppercase tracking-[.05em] text-[#5f7330]">
+                        <span className="flex h-[18px] items-center rounded-[5px] bg-[#eef7d6] px-[7px] font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5f7330]">
                             Influencer
                         </span>
                     </div>
@@ -167,7 +181,7 @@ export const SubmissionRound = ({ round, authorName }: { round: Round; authorNam
                             style={{ background: fb.bg }}
                         >
                             <div
-                                className="mb-[5px] font-mono text-[10px] font-semibold uppercase tracking-[.1em]"
+                                className="mb-[5px] font-mono text-[10px] font-semibold uppercase tracking-widest"
                                 style={{ color: fb.labelColor }}
                             >
                                 {fb.label}

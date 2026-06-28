@@ -37,7 +37,7 @@ export const AgentReviewBox = ({
     return (
         <div className="rounded-[13px] border border-[#ebe5d8] bg-white px-[18px] py-4">
             <div className="mb-3 flex items-center gap-[9px]">
-                <span className="flex h-5 items-center rounded-md bg-[#1a1a17] px-2 font-mono text-[10px] font-semibold uppercase tracking-[.05em] text-white">
+                <span className="flex h-5 items-center rounded-md bg-[#1a1a17] px-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
                     Agent
                 </span>
                 <span className="text-[15px] font-semibold text-foreground">

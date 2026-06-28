@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/convex/_generated/api'
 import { Doc, Id } from '@/convex/_generated/dataModel'
 import { useMutation } from 'convex/react'
+import Image from 'next/image'
 import { useRef, useState } from 'react'
 
 type Format = Doc<'deliverables'>['format']
@@ -113,7 +114,7 @@ export const SubmissionComposer = ({
     return (
         <div className="rounded-[14px] border border-[#ebe5d8] bg-white p-[18px]">
             <div className="mb-[14px] flex items-center gap-[9px]">
-                <span className="flex h-5 items-center rounded-md bg-[#eef7d6] px-2 font-mono text-[10px] font-semibold uppercase tracking-[.05em] text-[#5f7330]">
+                <span className="flex h-5 items-center rounded-md bg-[#eef7d6] px-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5f7330]">
                     Influencer
                 </span>
                 <span className="text-[15px] font-semibold text-foreground">{title}</span>
@@ -142,7 +143,14 @@ export const SubmissionComposer = ({
                                 className="relative h-[110px] w-[88px] overflow-hidden rounded-[9px]"
                                 style={{ background: HATCH }}
                             >
-                                <img src={tile.url} alt="" className="size-full object-cover" />
+                                <Image
+                                    src={tile.url}
+                                    alt=""
+                                    fill
+                                    unoptimized
+                                    sizes="88px"
+                                    className="object-cover"
+                                />
                             </div>
                         ))}
                         <button
@@ -169,7 +177,16 @@ export const SubmissionComposer = ({
                             ACCEPT[format].startsWith('video') ? (
                                 <video src={single.url} className="size-full object-cover" />
                             ) : (
-                                <img src={single.url} alt="" className="size-full object-cover" />
+                                <span className="relative size-full">
+                                    <Image
+                                        src={single.url}
+                                        alt=""
+                                        fill
+                                        unoptimized
+                                        sizes="150px"
+                                        className="object-cover"
+                                    />
+                                </span>
                             )
                         ) : (
                             <>

@@ -109,7 +109,7 @@ export const DeliverablePageClient = ({
                             <div className="text-[15px] font-semibold text-[#3f3e38]">
                                 No submissions yet
                             </div>
-                            <div className="max-w-[320px] text-[13px] leading-[1.5] text-[#908d83]">
+                            <div className="max-w-[320px] text-[13px] leading-normal text-[#908d83]">
                                 When {authorName} submits media it&apos;ll appear here as Round 1,
                                 ready for review.
                             </div>

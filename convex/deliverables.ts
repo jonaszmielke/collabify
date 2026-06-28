@@ -133,6 +133,18 @@ export const addReference = mutation({
     },
 })
 
+export const updateBrief = mutation({
+    args: { deliverableId: v.id('deliverables'), brief: v.string() },
+    handler: async (ctx, { deliverableId, brief }) => {
+        await requireAgent(ctx)
+
+        const deliverable = await ctx.db.get(deliverableId)
+        if (!deliverable) throw new Error('Deliverable not found')
+
+        await ctx.db.patch(deliverableId, { brief: brief.trim() || undefined })
+    },
+})
+
 export const markPosted = mutation({
     args: { deliverableId: v.id('deliverables'), livePostUrl: v.string() },
     handler: async (ctx, { deliverableId, livePostUrl }) => {

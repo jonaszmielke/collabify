@@ -2,10 +2,13 @@
 
 import { Deliverable, initialsOf } from './types'
 import { useUploader } from './useUploader'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/convex/_generated/api'
 import { Id } from '@/convex/_generated/dataModel'
 import { useMutation } from 'convex/react'
-import { useRef } from 'react'
+import { Pencil } from 'lucide-react'
+import { useRef, useState } from 'react'
 
 export const SpecPanel = ({
     deliverableId,
@@ -18,7 +21,12 @@ export const SpecPanel = ({
 }) => {
     const { upload, uploading } = useUploader()
     const addReference = useMutation(api.deliverables.addReference)
+    const updateBrief = useMutation(api.deliverables.updateBrief)
     const inputRef = useRef<HTMLInputElement>(null)
+
+    const [editingBrief, setEditingBrief] = useState(false)
+    const [briefDraft, setBriefDraft] = useState('')
+    const [savingBrief, setSavingBrief] = useState(false)
 
     const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0]
@@ -26,6 +34,21 @@ export const SpecPanel = ({
         if (!file) return
         const storageId = await upload(file)
         await addReference({ deliverableId, storageId })
+    }
+
+    const openBriefEditor = () => {
+        setBriefDraft(deliverable.brief ?? '')
+        setEditingBrief(true)
+    }
+
+    const saveBrief = async () => {
+        setSavingBrief(true)
+        try {
+            await updateBrief({ deliverableId, brief: briefDraft })
+            setEditingBrief(false)
+        } finally {
+            setSavingBrief(false)
+        }
     }
 
     return (
@@ -52,12 +75,48 @@ export const SpecPanel = ({
             </div>
 
             <div className="border-b border-[#f3efe5] px-[18px] py-4">
-                <div className="mb-[9px] font-mono text-[10px] font-semibold uppercase tracking-[.14em] text-[#a8a498]">
-                    Brief
+                <div className="mb-[9px] flex items-center justify-between">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[.14em] text-[#a8a498]">
+                        Brief
+                    </span>
+                    {canEdit && !editingBrief && (
+                        <button
+                            type="button"
+                            onClick={openBriefEditor}
+                            aria-label="Edit brief"
+                            className="text-[#a8a498] transition-colors hover:text-[#3f3e38]"
+                        >
+                            <Pencil className="size-3.5" />
+                        </button>
+                    )}
                 </div>
-                <div className="text-sm leading-[1.6] text-[#3f3e38]">
-                    {deliverable.brief || 'No brief provided.'}
-                </div>
+                {editingBrief ? (
+                    <div className="flex flex-col gap-2">
+                        <Textarea
+                            value={briefDraft}
+                            onChange={(e) => setBriefDraft(e.target.value)}
+                            placeholder="Describe the brief…"
+                            className="min-h-[90px] resize-none text-sm"
+                        />
+                        <div className="flex justify-end gap-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={savingBrief}
+                                onClick={() => setEditingBrief(false)}
+                            >
+                                Cancel
+                            </Button>
+                            <Button size="sm" disabled={savingBrief} onClick={saveBrief}>
+                                {savingBrief ? 'Saving…' : 'Save'}
+                            </Button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="text-sm leading-[1.6] text-[#3f3e38]">
+                        {deliverable.brief || 'No brief provided.'}
+                    </div>
+                )}
             </div>
 
             <div className="flex flex-1 flex-col px-[18px] py-4">

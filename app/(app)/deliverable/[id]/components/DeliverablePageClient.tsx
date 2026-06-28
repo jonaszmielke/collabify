@@ -78,11 +78,13 @@ export const DeliverablePageClient = ({
                     <span className="mt-1.5 size-2 flex-none rounded-full bg-[#ea7a2a]" />
                     <div>
                         <div className="text-sm font-bold text-[#8a4d18]">
-                            Changes requested · revise &amp; resubmit
+                            Changes requested {isInfluencer && '· revise &amp; resubmit'}
                         </div>
-                        <div className="mt-[3px] text-[13px] leading-[1.55] text-[#7a4d18]">
-                            {latest.feedback}
-                        </div>
+                        {isInfluencer && (
+                            <div className="mt-[3px] text-[13px] leading-[1.55] text-[#7a4d18]">
+                                {latest.feedback}
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

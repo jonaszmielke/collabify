@@ -4,6 +4,8 @@ import { AgentReviewBox } from './AgentReviewBox'
 import { MarkPostedCard } from './MarkPostedCard'
 import { SubmissionComposer } from './SubmissionComposer'
 import { Deliverable } from './types'
+import { DerivedDeliverableStatus } from '@/types/deliverable'
+import { SubmissionStatus } from '@/types/submission'
 
 const WaitingHint = ({ dot, children }: { dot: string; children: React.ReactNode }) => (
     <div className="flex items-center gap-[11px] rounded-xl border-[1.5px] border-dashed border-[#ddd6c6] bg-[#faf8f2] px-4 py-[15px]">
@@ -29,9 +31,9 @@ export const ActionArea = ({
 }: ActionAreaProps) => {
     const { status, rounds } = deliverable
     const latest = rounds.length ? rounds[rounds.length - 1] : null
-    const openDraft = latest && latest.status === 'draft' ? latest : undefined
+    const openDraft = latest && latest.status === SubmissionStatus.DRAFT ? latest : undefined
 
-    if (status === 'posted')
+    if (status === DerivedDeliverableStatus.POSTED)
         return (
             <div className="rounded-[13px] border border-[#e4f3c4] bg-[#f3f9e4] px-[18px] py-[15px]">
                 <div className="text-sm font-bold text-[#3a4d12]">Posted — live</div>
@@ -55,20 +57,20 @@ export const ActionArea = ({
                 format={deliverable.format}
                 draft={openDraft}
                 title={
-                    status === 'changes_requested'
+                    status === DerivedDeliverableStatus.CHANGES_REQUESTED
                         ? `Revision · Round ${rounds.length + 1}`
-                        : status === 'draft' && openDraft
+                        : status === DerivedDeliverableStatus.DRAFT && openDraft
                           ? openDraft.roundLabel
                           : 'First submission · Round 1'
                 }
-                submitLabel={`Submit ${status === 'changes_requested' ? 'revision' : 'for review'} →`}
+                submitLabel={`Submit ${status === DerivedDeliverableStatus.CHANGES_REQUESTED ? 'revision' : 'for review'} →`}
             />
         )
 
-    if (isAgent && status === 'in_review' && latest)
+    if (isAgent && status === DerivedDeliverableStatus.IN_REVIEW && latest)
         return <AgentReviewBox deliverableId={deliverable._id} roundLabel={latest.roundLabel} />
 
-    if (isInfluencer && status === 'approved')
+    if (isInfluencer && status === DerivedDeliverableStatus.APPROVED)
         return (
             <MarkPostedCard
                 deliverableId={deliverable._id}
@@ -78,19 +80,19 @@ export const ActionArea = ({
 
     const waiting: { color: string; text: string } = (() => {
         switch (status) {
-            case 'in_review':
+            case DerivedDeliverableStatus.IN_REVIEW:
                 return { color: '#637639', text: 'Submitted — waiting on the agent to review.' }
-            case 'changes_requested':
+            case DerivedDeliverableStatus.CHANGES_REQUESTED:
                 return {
                     color: '#ea7a2a',
                     text: `Changes requested — waiting on ${authorName}'s revision.`,
                 }
-            case 'approved':
+            case DerivedDeliverableStatus.APPROVED:
                 return {
                     color: '#16a34a',
                     text: `Approved — waiting on ${authorName} to mark it posted.`,
                 }
-            case 'draft':
+            case DerivedDeliverableStatus.DRAFT:
                 return { color: '#a1a1aa', text: `${authorName} has a draft in progress.` }
             default:
                 return {

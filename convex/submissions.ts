@@ -1,3 +1,5 @@
+import { DeliverableType, DerivedDeliverableStatus } from '../types/deliverable'
+import { SubmissionStatus } from '../types/submission'
 import type { Doc } from './_generated/dataModel'
 import { mutation } from './_generated/server'
 import { deriveStatus, getLatestSubmission } from './deliverables'
@@ -12,18 +14,18 @@ const validateForSubmit = (text: string, content: Content) => {
     if (!text.trim()) throw new ConvexError('A caption is required')
 
     switch (content.type) {
-        case 'CAROUSEL':
+        case DeliverableType.CAROUSEL:
             if (!content.imageIds || content.imageIds.length < 2)
                 throw new ConvexError('A carousel needs at least 2 images')
             break
-        case 'VIDEO':
-        case 'REEL':
+        case DeliverableType.VIDEO:
+        case DeliverableType.REEL:
             if (!content.videoId) throw new ConvexError('A video is required')
             break
-        case 'POST':
+        case DeliverableType.POST:
             if (!content.imageId) throw new ConvexError('An image is required')
             break
-        case 'STORY':
+        case DeliverableType.STORY:
             if (!content.mediaId) throw new ConvexError('Story media is required')
             break
     }
@@ -31,7 +33,7 @@ const validateForSubmit = (text: string, content: Content) => {
 
 /** The deliverable's single in-progress draft round, if one exists. */
 const openDraftOf = (latest: Doc<'submissions'> | null) =>
-    latest && latest.status === 'draft' ? latest : null
+    latest && latest.status === SubmissionStatus.DRAFT ? latest : null
 
 /** Saves/updates the in-progress draft round. Media + caption may be incomplete. */
 export const saveDraft = mutation({
@@ -48,7 +50,13 @@ export const saveDraft = mutation({
 
         const latest = await getLatestSubmission(ctx, deliverableId)
         const status = deriveStatus(deliverable, latest)
-        if (!['assigned', 'draft', 'changes_requested'].includes(status))
+        if (
+            ![
+                DerivedDeliverableStatus.ASSIGNED,
+                DerivedDeliverableStatus.DRAFT,
+                DerivedDeliverableStatus.CHANGES_REQUESTED,
+            ].includes(status)
+        )
             throw new ConvexError('Cannot edit a draft in this state')
 
         const draft = openDraftOf(latest)
@@ -61,7 +69,7 @@ export const saveDraft = mutation({
             deliverableId,
             text,
             content,
-            status: 'draft',
+            status: SubmissionStatus.DRAFT,
         })
         return { id }
     },
@@ -82,14 +90,20 @@ export const submitSubmission = mutation({
 
         const latest = await getLatestSubmission(ctx, deliverableId)
         const status = deriveStatus(deliverable, latest)
-        if (!['assigned', 'draft', 'changes_requested'].includes(status))
+        if (
+            ![
+                DerivedDeliverableStatus.ASSIGNED,
+                DerivedDeliverableStatus.DRAFT,
+                DerivedDeliverableStatus.CHANGES_REQUESTED,
+            ].includes(status)
+        )
             throw new ConvexError('Cannot submit in this state')
 
         validateForSubmit(text, content)
 
         const draft = openDraftOf(latest)
         if (draft) {
-            await ctx.db.patch(draft._id, { text, content, status: 'submitted' })
+            await ctx.db.patch(draft._id, { text, content, status: SubmissionStatus.SUBMITTED })
             return { id: draft._id }
         }
 
@@ -97,7 +111,7 @@ export const submitSubmission = mutation({
             deliverableId,
             text,
             content,
-            status: 'submitted',
+            status: SubmissionStatus.SUBMITTED,
         })
         return { id }
     },
@@ -113,13 +127,12 @@ export const requestChanges = mutation({
         if (!deliverable) throw new ConvexError('Deliverable not found')
 
         const latest = await getLatestSubmission(ctx, deliverableId)
-        if (deriveStatus(deliverable, latest) !== 'in_review')
+        if (deriveStatus(deliverable, latest) !== DerivedDeliverableStatus.IN_REVIEW)
             throw new ConvexError('No submission is awaiting review')
-        if (!feedback.trim())
-            throw new ConvexError('Feedback is required when requesting changes')
+        if (!feedback.trim()) throw new ConvexError('Feedback is required when requesting changes')
 
         await ctx.db.patch(latest!._id, {
-            status: 'changes_requested',
+            status: SubmissionStatus.CHANGES_REQUESTED,
             feedback: feedback.trim(),
             reviewedBy: agent._id,
         })
@@ -136,11 +149,11 @@ export const approveSubmission = mutation({
         if (!deliverable) throw new ConvexError('Deliverable not found')
 
         const latest = await getLatestSubmission(ctx, deliverableId)
-        if (deriveStatus(deliverable, latest) !== 'in_review')
+        if (deriveStatus(deliverable, latest) !== DerivedDeliverableStatus.IN_REVIEW)
             throw new ConvexError('No submission is awaiting review')
 
         await ctx.db.patch(latest!._id, {
-            status: 'approved',
+            status: SubmissionStatus.APPROVED,
             feedback: feedback?.trim() || undefined,
             reviewedBy: agent._id,
         })

@@ -8,6 +8,7 @@ import { api } from '@/convex/_generated/api'
 import { useDebouncedState } from '@/hooks/useDebouncedState'
 import useFetchMoreObserver from '@/hooks/useFetchMoreObserver'
 import { cn } from '@/lib/utils'
+import { CampaignStatus } from '@/types/campaign'
 import { usePaginatedQuery } from 'convex/react'
 import { Loader2, Search } from 'lucide-react'
 import { useState } from 'react'
@@ -41,9 +42,7 @@ export const AgentHome = () => {
         {
             search: debouncedSearch.trim() ? debouncedSearch.trim() : undefined,
             status: (activeFilter === FILTERS.ALL ? undefined : activeFilter.toLowerCase()) as
-                | 'draft'
-                | 'active'
-                | 'completed'
+                | CampaignStatus
                 | undefined,
         },
         { initialNumItems: CAMPAIGNS_PER_PAGE }

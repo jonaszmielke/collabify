@@ -24,12 +24,18 @@ export const sendInviteEmail = async (
     ctx: MutationCtx,
     { name, agentName, email, token }: InviteEmailArgs
 ): Promise<void> => {
-    const link = `${process.env.APP_URL}/setup?token=${token}`
+    const appUrl = process.env.APP_URL
+    if (!appUrl) throw new Error('APP_URL is not set in the environment')
+
+    const link = new URL(`/setup`, appUrl)
+    link.searchParams.set('token', token)
+
     const to = process.env.TEST_MAIL || email
     const from = process.env.MAIL_FROM ?? 'Collabify <onboarding@resend.dev>'
+
     const inviter = agentName ?? 'A Collabify agent'
 
-    const text = `Hello ${name},\n${inviter} has invited you to join Collabify. To set up use the link below\n${link}`
+    const text = `Hello ${name},\n${inviter} has invited you to join Collabify. To set up use the link below\n${link.toString()}`
 
     await resend.sendEmail(ctx, {
         from,
@@ -40,8 +46,8 @@ export const sendInviteEmail = async (
 }
 
 /**
- * Public (unauthenticated) — the influencer isn't signed in yet. Resolves an
- * invite token to the influencer it belongs to so /setup can prefill their info.
+ * Public (unauthenticated) — the influencer isn't signed in yet.
+ * Resolves an invite token to the influencer it belongs to so /setup can prefill their info.
  */
 export const getInvite = query({
     args: { token: v.string() },
@@ -50,6 +56,7 @@ export const getInvite = query({
             .query('invites')
             .withIndex('by_token', (q) => q.eq('token', token))
             .unique()
+
         if (!invite) return null
 
         const influencer = await ctx.db.get(invite.influencerId)
@@ -70,8 +77,7 @@ export const getInvite = query({
 
 /**
  * Links the just-signed-up influencer account to its influencer record and
- * writes the profile they filled in. The account was already created with role
- * INFLUENCER at signup — this never changes the role.
+ * writes the profile they filled in. The account was already created with role INFLUENCER at signup — this never changes the role.
  */
 export const acceptInvite = mutation({
     args: {
@@ -87,23 +93,22 @@ export const acceptInvite = mutation({
             .query('invites')
             .withIndex('by_token', (q) => q.eq('token', token))
             .unique()
+
         if (!invite) throw new Error('Invalid or expired invite')
 
         const influencer = await ctx.db.get(invite.influencerId)
         if (!influencer) throw new Error('Invalid or expired invite')
 
-        // The signup used the invite's email; this blocks any other signed-in
-        // user from claiming the influencer with a leaked token.
+        // The signup used the invite's email; this blocks any other signed-in user from claiming the influencer with a leaked token.
         if (user.email !== influencer.email) throw new Error('Invite email mismatch')
 
         const existing = await ctx.db
             .query('users')
             .withIndex('by_influencer', (q) => q.eq('influencerId', influencer._id))
             .first()
+
         if (existing) throw new Error('This influencer has already been set up')
 
-        // Role is already INFLUENCER from signup (see convex/auth.ts) — we only
-        // link the influencer record here, never flip the role.
         await ctx.db.patch(user._id, {
             influencerId: influencer._id,
             ...(name ? { name } : {}),

@@ -1,3 +1,5 @@
+import { DeliverableType, DerivedDeliverableStatus } from '../types/deliverable'
+import { SubmissionStatus } from '../types/submission'
 import { UserRole } from '../types/user'
 import type { Doc, Id } from './_generated/dataModel'
 import type { QueryCtx } from './_generated/server'
@@ -5,14 +7,6 @@ import { mutation, query } from './_generated/server'
 import { deliverableType, platform } from './schema'
 import { requireAgent, requireAssignedInfluencer, requireInfluencer, requireUser } from './users'
 import { ConvexError, v } from 'convex/values'
-
-type DerivedStatus =
-    | 'assigned'
-    | 'draft'
-    | 'in_review'
-    | 'changes_requested'
-    | 'approved'
-    | 'posted'
 
 /** Latest submission round for a deliverable (newest by creation time), or null. */
 export const getLatestSubmission = async (
@@ -29,44 +23,50 @@ export const getLatestSubmission = async (
 export const deriveStatus = (
     deliverable: Doc<'deliverables'>,
     latest: Doc<'submissions'> | null
-): DerivedStatus => {
-    if (deliverable.postedAt) return 'posted'
-    if (!latest) return 'assigned'
+): DerivedDeliverableStatus => {
+    if (deliverable.postedAt) return DerivedDeliverableStatus.POSTED
+    if (!latest) return DerivedDeliverableStatus.ASSIGNED
     switch (latest.status) {
-        case 'draft':
-            return 'draft'
-        case 'submitted':
-            return 'in_review'
-        case 'approved':
-            return 'approved'
-        case 'changes_requested':
-            return 'changes_requested'
+        case SubmissionStatus.DRAFT:
+            return DerivedDeliverableStatus.DRAFT
+
+        case SubmissionStatus.SUBMITTED:
+            return DerivedDeliverableStatus.IN_REVIEW
+
+        case SubmissionStatus.APPROVED:
+            return DerivedDeliverableStatus.APPROVED
+
+        case SubmissionStatus.CHANGES_REQUESTED:
+            return DerivedDeliverableStatus.CHANGES_REQUESTED
     }
 }
 
 /** Resolves a round's storage ids to served URLs, keeping the discriminant. */
 const resolveMedia = async (ctx: QueryCtx, content: Doc<'submissions'>['content']) => {
     switch (content.type) {
-        case 'POST':
+        case DeliverableType.POST:
             return {
                 type: content.type,
                 imageId: content.imageId ?? null,
                 imageUrl: content.imageId ? await ctx.storage.getUrl(content.imageId) : null,
             }
-        case 'VIDEO':
-        case 'REEL':
+
+        case DeliverableType.VIDEO:
+        case DeliverableType.REEL:
             return {
                 type: content.type,
                 videoId: content.videoId,
                 videoUrl: await ctx.storage.getUrl(content.videoId),
             }
-        case 'STORY':
+
+        case DeliverableType.STORY:
             return {
                 type: content.type,
                 mediaId: content.mediaId ?? null,
                 mediaUrl: content.mediaId ? await ctx.storage.getUrl(content.mediaId) : null,
             }
-        case 'CAROUSEL':
+
+        case DeliverableType.CAROUSEL:
             return {
                 type: content.type,
                 imageIds: content.imageIds ?? [],
@@ -154,11 +154,12 @@ export const markPosted = mutation({
         await requireAssignedInfluencer(ctx, deliverable)
 
         const latest = await getLatestSubmission(ctx, deliverableId)
-        if (deriveStatus(deliverable, latest) !== 'approved')
+        if (deriveStatus(deliverable, latest) !== DerivedDeliverableStatus.APPROVED)
             throw new ConvexError('Deliverable must be approved before posting')
 
         const url = livePostUrl.trim()
-        if (!/^https?:\/\/\S+$/.test(url)) throw new ConvexError('A valid live post URL is required')
+        if (!/^https?:\/\/\S+$/.test(url))
+            throw new ConvexError('A valid live post URL is required')
 
         await ctx.db.patch(deliverableId, { postedAt: Date.now(), livePostUrl: url })
     },
@@ -179,9 +180,9 @@ export const getMyDeliverables = query({
             .collect()
 
         const withStatus = await Promise.all(
-            deliverables.map(async (d) => ({
-                d,
-                status: deriveStatus(d, await getLatestSubmission(ctx, d._id)),
+            deliverables.map(async (deliverable) => ({
+                deliverable,
+                status: deriveStatus(deliverable, await getLatestSubmission(ctx, deliverable._id)),
             }))
         )
 
@@ -195,10 +196,16 @@ export const getMyDeliverables = query({
                 status: ReturnType<typeof deriveStatus>
             }[]
         >()
-        for (const { d, status } of withStatus) {
-            const group = byCampaign.get(d.campaignId) ?? []
-            group.push({ id: d._id, name: d.name, platform: d.platform, format: d.format, status })
-            byCampaign.set(d.campaignId, group)
+        for (const { deliverable, status } of withStatus) {
+            const group = byCampaign.get(deliverable.campaignId) ?? []
+            group.push({
+                id: deliverable._id,
+                name: deliverable.name,
+                platform: deliverable.platform,
+                format: deliverable.format,
+                status,
+            })
+            byCampaign.set(deliverable.campaignId, group)
         }
 
         const groups = await Promise.all(
@@ -246,16 +253,18 @@ export const getDeliverableById = query({
         )
 
         const rounds = await Promise.all(
-            submissions.map(async (s, index) => {
-                const reviewer = s.reviewedBy ? await ctx.db.get(s.reviewedBy) : null
+            submissions.map(async (submission, index) => {
+                const reviewer = submission.reviewedBy
+                    ? await ctx.db.get(submission.reviewedBy)
+                    : null
                 return {
-                    _id: s._id,
-                    _creationTime: s._creationTime,
+                    _id: submission._id,
+                    _creationTime: submission._creationTime,
                     roundLabel: `Round ${index + 1}`,
-                    text: s.text,
-                    media: await resolveMedia(ctx, s.content),
-                    status: s.status,
-                    feedback: s.feedback ?? null,
+                    text: submission.text,
+                    media: await resolveMedia(ctx, submission.content),
+                    status: submission.status,
+                    feedback: submission.feedback ?? null,
                     reviewedByName: reviewer?.name ?? null,
                 }
             })

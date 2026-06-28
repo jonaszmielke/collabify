@@ -19,12 +19,11 @@ import {
     SelectValue,
 } from '@/components/ui/select'
 import { api } from '@/convex/_generated/api'
-import { Doc, Id } from '@/convex/_generated/dataModel'
+import { Id } from '@/convex/_generated/dataModel'
+import { Platform } from '@/types/campaign'
+import { DeliverableType } from '@/types/deliverable'
 import { useMutation, usePaginatedQuery } from 'convex/react'
 import { useMemo, useState } from 'react'
-
-type Platform = Doc<'deliverables'>['platform']
-type DeliverableFormat = Doc<'deliverables'>['format']
 
 type AddDeliverableModalProps = {
     open: boolean
@@ -35,16 +34,16 @@ type AddDeliverableModalProps = {
 }
 
 const PLATFORM_OPTIONS: { value: Platform; label: string }[] = [
-    { value: 'instagram', label: 'Instagram' },
-    { value: 'tiktok', label: 'TikTok' },
-    { value: 'youtube', label: 'YouTube' },
+    { value: Platform.INSTAGRAM, label: 'Instagram' },
+    { value: Platform.TIKTOK, label: 'TikTok' },
+    { value: Platform.YOUTUBE, label: 'YouTube' },
 ]
-const FORMAT_OPTIONS: { value: DeliverableFormat; label: string }[] = [
-    { value: 'POST', label: 'Post' },
-    { value: 'CAROUSEL', label: 'Carousel' },
-    { value: 'REEL', label: 'Reel' },
-    { value: 'STORY', label: 'Story' },
-    { value: 'VIDEO', label: 'Video' },
+const FORMAT_OPTIONS: { value: DeliverableType; label: string }[] = [
+    { value: DeliverableType.POST, label: 'Post' },
+    { value: DeliverableType.CAROUSEL, label: 'Carousel' },
+    { value: DeliverableType.REEL, label: 'Reel' },
+    { value: DeliverableType.STORY, label: 'Story' },
+    { value: DeliverableType.VIDEO, label: 'Video' },
 ]
 
 export const AddDeliverableModal = ({
@@ -56,8 +55,8 @@ export const AddDeliverableModal = ({
 }: AddDeliverableModalProps) => {
     const [name, setName] = useState<string>('')
     const [influencerId, setInfluencerId] = useState<Id<'influencers'> | null>(null)
-    const [platform, setPlatform] = useState<Platform>('instagram')
-    const [format, setFormat] = useState<DeliverableFormat>('POST')
+    const [platform, setPlatform] = useState<Platform>(Platform.INSTAGRAM)
+    const [format, setFormat] = useState<DeliverableType>(DeliverableType.POST)
 
     const influencers = usePaginatedQuery(
         api.influencers.getInfluencersList,
@@ -166,7 +165,7 @@ export const AddDeliverableModal = ({
                             <Label>Format</Label>
                             <Select
                                 value={format}
-                                onValueChange={(value) => setFormat(value as DeliverableFormat)}
+                                onValueChange={(value) => setFormat(value as DeliverableType)}
                             >
                                 <SelectTrigger className="h-10 w-full">
                                     <SelectValue />

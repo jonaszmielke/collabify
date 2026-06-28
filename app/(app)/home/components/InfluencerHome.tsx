@@ -2,8 +2,9 @@
 
 import { StatusBadge } from '@/components/StatusBadge'
 import { api } from '@/convex/_generated/api'
-import { FunctionReturnType } from 'convex/server'
+import { DerivedDeliverableStatus } from '@/types/deliverable'
 import { Preloaded, usePreloadedQuery } from 'convex/react'
+import { FunctionReturnType } from 'convex/server'
 import Link from 'next/link'
 
 type MyDeliverables = FunctionReturnType<typeof api.deliverables.getMyDeliverables>
@@ -11,16 +12,35 @@ type Group = MyDeliverables['groups'][number]
 type Deliverable = Group['deliverables'][number]
 
 // Statuses the creator still has to act on (vs. waiting on review / done).
-const NEEDS_ACTION: Deliverable['status'][] = ['assigned', 'draft', 'changes_requested']
+const NEEDS_ACTION: Deliverable['status'][] = [
+    DerivedDeliverableStatus.ASSIGNED,
+    DerivedDeliverableStatus.DRAFT,
+    DerivedDeliverableStatus.CHANGES_REQUESTED,
+]
 
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
 
 const STAT_CARDS: { key: string; label: string; color: string; match: Deliverable['status'][] }[] =
     [
         { key: 'needs', label: 'Needs action', color: '#dc2626', match: NEEDS_ACTION },
-        { key: 'review', label: 'In review', color: 'var(--accent-text)', match: ['in_review'] },
-        { key: 'approved', label: 'Approved', color: '#16a34a', match: ['approved'] },
-        { key: 'posted', label: 'Posted', color: '#2563eb', match: ['posted'] },
+        {
+            key: 'review',
+            label: 'In review',
+            color: 'var(--accent-text)',
+            match: [DerivedDeliverableStatus.IN_REVIEW],
+        },
+        {
+            key: 'approved',
+            label: 'Approved',
+            color: '#16a34a',
+            match: [DerivedDeliverableStatus.APPROVED],
+        },
+        {
+            key: 'posted',
+            label: 'Posted',
+            color: '#2563eb',
+            match: [DerivedDeliverableStatus.POSTED],
+        },
     ]
 
 export const InfluencerHome = ({

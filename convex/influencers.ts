@@ -20,14 +20,11 @@ export const createInfluencer = mutation({
     handler: async (ctx, args) => {
         const agent = await requireAgent(ctx)
 
-        // handle/platforms/etc. are filled in by the influencer when they accept
-        // the invite and create an account.
         const id = await ctx.db.insert('influencers', {
             name: args.name,
             email: args.email,
         })
 
-        // Mint a single-use invite token and email the setup link.
         const token = crypto.randomUUID()
         await ctx.db.insert('invites', { influencerId: id, token })
         await sendInviteEmail(ctx, {

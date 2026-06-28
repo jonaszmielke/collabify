@@ -6,6 +6,9 @@ import { SubmissionRound } from './SubmissionRound'
 import { PlatformChip } from '@/components/PlatformChip'
 import { StatusBadge } from '@/components/StatusBadge'
 import { api } from '@/convex/_generated/api'
+import { DerivedDeliverableStatus } from '@/types/deliverable'
+import { SubmissionStatus } from '@/types/submission'
+import { UserRole } from '@/types/user'
 import { Preloaded, usePreloadedQuery } from 'convex/react'
 import Link from 'next/link'
 
@@ -26,11 +29,17 @@ export const DeliverablePageClient = ({
     const { status, rounds, viewer, influencer } = deliverable
     const authorName = influencer?.name ?? 'Influencer'
     const latest = rounds.length ? rounds[rounds.length - 1] : null
-    const threadRounds = rounds.filter((r) => r.status !== 'draft')
+    const threadRounds = rounds.filter((r) => r.status !== SubmissionStatus.DRAFT)
 
     const isInfluencer = viewer.isAssignedInfluencer
-    const isAgent = viewer.role === 'AGENT'
-    const canCompose = isInfluencer && ['assigned', 'draft', 'changes_requested'].includes(status)
+    const isAgent = viewer.role === UserRole.AGENT
+    const canCompose =
+        isInfluencer &&
+        [
+            DerivedDeliverableStatus.ASSIGNED,
+            DerivedDeliverableStatus.DRAFT,
+            DerivedDeliverableStatus.CHANGES_REQUESTED,
+        ].includes(status)
 
     return (
         <div className="mx-auto flex max-w-5xl flex-col">
@@ -64,7 +73,7 @@ export const DeliverablePageClient = ({
             </div>
 
             {/* Changes-requested banner */}
-            {status === 'changes_requested' && latest?.feedback && (
+            {status === DerivedDeliverableStatus.CHANGES_REQUESTED && latest?.feedback && (
                 <div className="mx-8 mt-[18px] flex items-start gap-3 rounded-xl border border-[#f1ddc4] bg-[#fbf0e4] px-[18px] py-3.5">
                     <span className="mt-1.5 size-2 flex-none rounded-full bg-[#ea7a2a]" />
                     <div>

@@ -1,3 +1,4 @@
+import { CampaignStatus } from '../types/campaign'
 import type { Id } from './_generated/dataModel'
 import { mutation, query } from './_generated/server'
 import { deriveStatus, getLatestSubmission } from './deliverables'
@@ -15,7 +16,7 @@ export const createCampaign = mutation({
             name: args.name,
             description: args.description,
             brand: args.brand,
-            status: 'draft' as const,
+            status: CampaignStatus.DRAFT,
         }
 
         const id = await ctx.db.insert('campaigns', campaign)
@@ -38,11 +39,11 @@ export const getCampaignById = query({
             .withIndex('by_campaign_influencer', (q) => q.eq('campaignId', args.id))
             .collect()
 
-        // Status is derived from each deliverable's latest submission round.
+        // Status is derived from each deliverable's latest submission round
         const withStatus = await Promise.all(
-            deliverables.map(async (d) => ({
-                d,
-                status: deriveStatus(d, await getLatestSubmission(ctx, d._id)),
+            deliverables.map(async (deliverable) => ({
+                deliverable,
+                status: deriveStatus(deliverable, await getLatestSubmission(ctx, deliverable._id)),
             }))
         )
 
@@ -54,10 +55,11 @@ export const getCampaignById = query({
                 status: ReturnType<typeof deriveStatus>
             }[]
         >()
-        for (const { d, status } of withStatus) {
-            const group = byInfluencer.get(d.influencerId) ?? []
-            group.push({ id: d._id, name: d.name, status })
-            byInfluencer.set(d.influencerId, group)
+
+        for (const { deliverable, status } of withStatus) {
+            const group = byInfluencer.get(deliverable.influencerId) ?? []
+            group.push({ id: deliverable._id, name: deliverable.name, status })
+            byInfluencer.set(deliverable.influencerId, group)
         }
 
         const grouped = await Promise.all(

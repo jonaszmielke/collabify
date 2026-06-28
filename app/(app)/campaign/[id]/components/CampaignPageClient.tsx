@@ -6,6 +6,8 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { api } from '@/convex/_generated/api'
 import { Doc } from '@/convex/_generated/dataModel'
+import { Platform } from '@/types/campaign'
+import { DerivedDeliverableStatus } from '@/types/deliverable'
 import { Preloaded, usePreloadedQuery } from 'convex/react'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -13,9 +15,9 @@ import Link from 'next/link'
 
 // Influencer platforms aren't returned by the campaign query yet — mocked per group for display.
 const MOCK_PLATFORMS: Doc<'influencers'>['platforms'][] = [
-    ['tiktok', 'instagram'],
-    ['youtube', 'instagram'],
-    ['instagram', 'tiktok', 'youtube'],
+    [Platform.TIKTOK, Platform.INSTAGRAM],
+    [Platform.YOUTUBE, Platform.INSTAGRAM],
+    [Platform.INSTAGRAM, Platform.TIKTOK, Platform.YOUTUBE],
 ]
 
 export const CampaignPageClient = ({
@@ -38,7 +40,9 @@ export const CampaignPageClient = ({
     const groups = campaign.deliverables
     const totalDeliverables = groups.reduce((sum, g) => sum + g.deliverables.length, 0)
     const approvedCount = groups.reduce(
-        (sum, g) => sum + g.deliverables.filter((d) => d.status === 'approved').length,
+        (sum, g) =>
+            sum +
+            g.deliverables.filter((d) => d.status === DerivedDeliverableStatus.APPROVED).length,
         0
     )
 

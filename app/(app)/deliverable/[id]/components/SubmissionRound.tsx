@@ -1,4 +1,5 @@
 import { initialsOf, Round, RoundMedia, timeAgo } from './types'
+import { DeliverableType } from '@/types/deliverable'
 import Image from 'next/image'
 
 const HATCH = 'repeating-linear-gradient(135deg,#ece6da 0 9px,#e2dccd 9px 18px)'
@@ -25,7 +26,7 @@ const FEEDBACK_STYLE: Record<
 
 const MediaPreview = ({ media }: { media: RoundMedia }) => {
     switch (media.type) {
-        case 'POST':
+        case DeliverableType.POST:
             return (
                 <div
                     className="relative flex h-[258px] w-[206px] items-end overflow-hidden rounded-[9px] p-[11px]"
@@ -47,8 +48,8 @@ const MediaPreview = ({ media }: { media: RoundMedia }) => {
                     )}
                 </div>
             )
-        case 'VIDEO':
-        case 'REEL':
+        case DeliverableType.VIDEO:
+        case DeliverableType.REEL:
             return (
                 <div
                     className="relative h-[300px] w-[174px] overflow-hidden rounded-[9px]"
@@ -70,7 +71,7 @@ const MediaPreview = ({ media }: { media: RoundMedia }) => {
                     )}
                 </div>
             )
-        case 'STORY':
+        case DeliverableType.STORY:
             return (
                 <div
                     className="relative h-[300px] w-[174px] overflow-hidden rounded-[9px]"
@@ -99,7 +100,7 @@ const MediaPreview = ({ media }: { media: RoundMedia }) => {
                     )}
                 </div>
             )
-        case 'CAROUSEL': {
+        case DeliverableType.CAROUSEL: {
             const urls = media.imageUrls
             const tiles = urls.length ? urls : [null, null, null]
             return (

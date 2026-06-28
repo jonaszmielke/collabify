@@ -1,30 +1,23 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/convex/_generated/api'
 import { cn } from '@/lib/utils'
+import { Platform } from '@/types/campaign'
 import { UserRole } from '@/types/user'
 import { useAuthActions } from '@convex-dev/auth/react'
 import { useMutation, useQuery } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-type Platform = 'instagram' | 'tiktok' | 'youtube'
-
 const PLATFORMS: { value: Platform; label: string }[] = [
-    { value: 'instagram', label: 'Instagram' },
-    { value: 'tiktok', label: 'TikTok' },
-    { value: 'youtube', label: 'YouTube' },
+    { value: Platform.INSTAGRAM, label: 'Instagram' },
+    { value: Platform.TIKTOK, label: 'TikTok' },
+    { value: Platform.YOUTUBE, label: 'YouTube' },
 ]
 
 export const SetupClient = ({ token }: { token: string }) => {
@@ -37,19 +30,20 @@ export const SetupClient = ({ token }: { token: string }) => {
     const setProfilePicture = useMutation(api.users.setProfilePicture)
     const acceptInvite = useMutation(api.invites.acceptInvite)
 
-    const [name, setName] = useState('')
-    const [password, setPassword] = useState('')
+    const [name, setName] = useState<string>('')
+    const [password, setPassword] = useState<string>('')
     const [platforms, setPlatforms] = useState<Platform[]>([])
-    const [bio, setBio] = useState('')
+    const [bio, setBio] = useState<string>('')
     const [picture, setPicture] = useState<File | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const [submitting, setSubmitting] = useState(false)
+    const [submitting, setSubmitting] = useState<boolean>(false)
+
     // Set after signup; the finalize step waits for the auth session to switch
     // to the new influencer before linking the record (see effect below).
-    const [pendingFinalize, setPendingFinalize] = useState(false)
-    const finalizedRef = useRef(false)
+    const [pendingFinalize, setPendingFinalize] = useState<boolean>(false)
 
-    // Prefill the name from the invite once it loads.
+    const finalizedRef = useRef<boolean>(false)
+
     useEffect(() => {
         if (invite && 'name' in invite) setName(invite.name)
     }, [invite])
@@ -104,14 +98,11 @@ export const SetupClient = ({ token }: { token: string }) => {
 
     const togglePlatform = (platform: Platform) => {
         setPlatforms((prev) =>
-            prev.includes(platform)
-                ? prev.filter((p) => p !== platform)
-                : [...prev, platform]
+            prev.includes(platform) ? prev.filter((p) => p !== platform) : [...prev, platform]
         )
     }
 
-    const canSubmit =
-        !!name.trim() && !!password.trim() && !!bio.trim() && platforms.length > 0
+    const canSubmit = !!name.trim() && !!password.trim() && !!bio.trim() && platforms.length > 0
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault()

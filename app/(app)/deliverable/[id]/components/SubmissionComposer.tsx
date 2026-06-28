@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/convex/_generated/api'
 import { Doc, Id } from '@/convex/_generated/dataModel'
+import { DeliverableType } from '@/types/deliverable'
 import { useMutation } from 'convex/react'
-import Image from 'next/image'
 import { useRef, useState } from 'react'
+import Image from 'next/image'
 
 type Format = Doc<'deliverables'>['format']
 type Content = Doc<'submissions'>['content']
@@ -27,16 +28,19 @@ const HATCH = 'repeating-linear-gradient(135deg,#ece6da 0 8px,#e2dccd 8px 16px)'
 // Reconstruct the editable asset state from an existing draft round's media.
 const draftSingle = (media?: Round['media']): Asset | null => {
     if (!media) return null
-    if (media.type === 'POST' && media.imageId && media.imageUrl)
+    if (media.type === DeliverableType.POST && media.imageId && media.imageUrl)
         return { id: media.imageId, url: media.imageUrl }
-    if ((media.type === 'VIDEO' || media.type === 'REEL') && media.videoUrl)
+    if (
+        (media.type === DeliverableType.VIDEO || media.type === DeliverableType.REEL) &&
+        media.videoUrl
+    )
         return { id: media.videoId, url: media.videoUrl }
-    if (media.type === 'STORY' && media.mediaId && media.mediaUrl)
+    if (media.type === DeliverableType.STORY && media.mediaId && media.mediaUrl)
         return { id: media.mediaId, url: media.mediaUrl }
     return null
 }
 const draftTiles = (media?: Round['media']): Asset[] => {
-    if (!media || media.type !== 'CAROUSEL') return []
+    if (!media || media.type !== DeliverableType.CAROUSEL) return []
     return media.imageIds.map((id, i) => ({ id, url: media.imageUrls[i] }))
 }
 
@@ -53,7 +57,7 @@ export const SubmissionComposer = ({
     submitLabel: string
     draft?: Round
 }) => {
-    const isCarousel = format === 'CAROUSEL'
+    const isCarousel = format === DeliverableType.CAROUSEL
     const { upload, uploading } = useUploader()
     const saveDraft = useMutation(api.submissions.saveDraft)
     const submit = useMutation(api.submissions.submitSubmission)
@@ -67,16 +71,16 @@ export const SubmissionComposer = ({
 
     const buildContent = (): Content | null => {
         switch (format) {
-            case 'POST':
-                return { type: 'POST', imageId: single?.id }
-            case 'STORY':
-                return { type: 'STORY', mediaId: single?.id }
-            case 'VIDEO':
-                return single ? { type: 'VIDEO', videoId: single.id } : null
-            case 'REEL':
-                return single ? { type: 'REEL', videoId: single.id } : null
-            case 'CAROUSEL':
-                return { type: 'CAROUSEL', imageIds: tiles.map((t) => t.id) }
+            case DeliverableType.POST:
+                return { type: DeliverableType.POST, imageId: single?.id }
+            case DeliverableType.STORY:
+                return { type: DeliverableType.STORY, mediaId: single?.id }
+            case DeliverableType.VIDEO:
+                return single ? { type: DeliverableType.VIDEO, videoId: single.id } : null
+            case DeliverableType.REEL:
+                return single ? { type: DeliverableType.REEL, videoId: single.id } : null
+            case DeliverableType.CAROUSEL:
+                return { type: DeliverableType.CAROUSEL, imageIds: tiles.map((t) => t.id) }
         }
     }
 

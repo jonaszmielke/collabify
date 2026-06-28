@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from './types'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/convex/_generated/api'
@@ -28,7 +29,7 @@ export const AgentReviewBox = ({
             if (action === 'changes') await requestChanges({ deliverableId, feedback })
             else await approve({ deliverableId, feedback: feedback.trim() || undefined })
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Something went wrong')
+            setError(errorMessage(e))
         } finally {
             setBusy(false)
         }

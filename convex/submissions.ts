@@ -3,28 +3,28 @@ import { mutation } from './_generated/server'
 import { deriveStatus, getLatestSubmission } from './deliverables'
 import { mediaContent } from './schema'
 import { requireAgent, requireAssignedInfluencer } from './users'
-import { v } from 'convex/values'
+import { ConvexError, v } from 'convex/values'
 
 type Content = Doc<'submissions'>['content']
 
 /** Throws unless the media + caption are complete enough to submit for review. */
 const validateForSubmit = (text: string, content: Content) => {
-    if (!text.trim()) throw new Error('A caption is required')
+    if (!text.trim()) throw new ConvexError('A caption is required')
 
     switch (content.type) {
         case 'CAROUSEL':
             if (!content.imageIds || content.imageIds.length < 2)
-                throw new Error('A carousel needs at least 2 images')
+                throw new ConvexError('A carousel needs at least 2 images')
             break
         case 'VIDEO':
         case 'REEL':
-            if (!content.videoId) throw new Error('A video is required')
+            if (!content.videoId) throw new ConvexError('A video is required')
             break
         case 'POST':
-            if (!content.imageId) throw new Error('An image is required')
+            if (!content.imageId) throw new ConvexError('An image is required')
             break
         case 'STORY':
-            if (!content.mediaId) throw new Error('Story media is required')
+            if (!content.mediaId) throw new ConvexError('Story media is required')
             break
     }
 }
@@ -42,14 +42,14 @@ export const saveDraft = mutation({
     },
     handler: async (ctx, { deliverableId, text, content }) => {
         const deliverable = await ctx.db.get(deliverableId)
-        if (!deliverable) throw new Error('Deliverable not found')
+        if (!deliverable) throw new ConvexError('Deliverable not found')
 
         await requireAssignedInfluencer(ctx, deliverable)
 
         const latest = await getLatestSubmission(ctx, deliverableId)
         const status = deriveStatus(deliverable, latest)
         if (!['assigned', 'draft', 'changes_requested'].includes(status))
-            throw new Error('Cannot edit a draft in this state')
+            throw new ConvexError('Cannot edit a draft in this state')
 
         const draft = openDraftOf(latest)
         if (draft) {
@@ -76,14 +76,14 @@ export const submitSubmission = mutation({
     },
     handler: async (ctx, { deliverableId, text, content }) => {
         const deliverable = await ctx.db.get(deliverableId)
-        if (!deliverable) throw new Error('Deliverable not found')
+        if (!deliverable) throw new ConvexError('Deliverable not found')
 
         await requireAssignedInfluencer(ctx, deliverable)
 
         const latest = await getLatestSubmission(ctx, deliverableId)
         const status = deriveStatus(deliverable, latest)
         if (!['assigned', 'draft', 'changes_requested'].includes(status))
-            throw new Error('Cannot submit in this state')
+            throw new ConvexError('Cannot submit in this state')
 
         validateForSubmit(text, content)
 
@@ -110,12 +110,13 @@ export const requestChanges = mutation({
         const agent = await requireAgent(ctx)
 
         const deliverable = await ctx.db.get(deliverableId)
-        if (!deliverable) throw new Error('Deliverable not found')
+        if (!deliverable) throw new ConvexError('Deliverable not found')
 
         const latest = await getLatestSubmission(ctx, deliverableId)
         if (deriveStatus(deliverable, latest) !== 'in_review')
-            throw new Error('No submission is awaiting review')
-        if (!feedback.trim()) throw new Error('Feedback is required when requesting changes')
+            throw new ConvexError('No submission is awaiting review')
+        if (!feedback.trim())
+            throw new ConvexError('Feedback is required when requesting changes')
 
         await ctx.db.patch(latest!._id, {
             status: 'changes_requested',
@@ -132,11 +133,11 @@ export const approveSubmission = mutation({
         const agent = await requireAgent(ctx)
 
         const deliverable = await ctx.db.get(deliverableId)
-        if (!deliverable) throw new Error('Deliverable not found')
+        if (!deliverable) throw new ConvexError('Deliverable not found')
 
         const latest = await getLatestSubmission(ctx, deliverableId)
         if (deriveStatus(deliverable, latest) !== 'in_review')
-            throw new Error('No submission is awaiting review')
+            throw new ConvexError('No submission is awaiting review')
 
         await ctx.db.patch(latest!._id, {
             status: 'approved',

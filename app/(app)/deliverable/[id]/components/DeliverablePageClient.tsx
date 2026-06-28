@@ -1,22 +1,13 @@
 'use client'
 
-import { AgentReviewBox } from './AgentReviewBox'
-import { MarkPostedCard } from './MarkPostedCard'
+import { ActionArea } from './ActionArea'
 import { SpecPanel } from './SpecPanel'
-import { SubmissionComposer } from './SubmissionComposer'
 import { SubmissionRound } from './SubmissionRound'
 import { PlatformChip } from '@/components/PlatformChip'
 import { StatusBadge } from '@/components/StatusBadge'
 import { api } from '@/convex/_generated/api'
 import { Preloaded, usePreloadedQuery } from 'convex/react'
 import Link from 'next/link'
-
-const WaitingHint = ({ dot, children }: { dot: string; children: React.ReactNode }) => (
-    <div className="flex items-center gap-[11px] rounded-xl border-[1.5px] border-dashed border-[#ddd6c6] bg-[#faf8f2] px-4 py-[15px]">
-        <span className="size-2 flex-none rounded-full" style={{ background: dot }} />
-        <span className="text-sm font-medium text-[#57564f]">{children}</span>
-    </div>
-)
 
 export const DeliverablePageClient = ({
     preloaded,
@@ -35,7 +26,6 @@ export const DeliverablePageClient = ({
     const { status, rounds, viewer, influencer } = deliverable
     const authorName = influencer?.name ?? 'Influencer'
     const latest = rounds.length ? rounds[rounds.length - 1] : null
-    const openDraft = latest && latest.status === 'draft' ? latest : undefined
     const threadRounds = rounds.filter((r) => r.status !== 'draft')
 
     const isInfluencer = viewer.isAssignedInfluencer
@@ -109,10 +99,12 @@ export const DeliverablePageClient = ({
                             <div className="text-[15px] font-semibold text-[#3f3e38]">
                                 No submissions yet
                             </div>
-                            <div className="max-w-[320px] text-[13px] leading-normal text-[#908d83]">
-                                When {authorName} submits media it&apos;ll appear here as Round 1,
-                                ready for review.
-                            </div>
+                            {isAgent && (
+                                <div className="max-w-[320px] text-[13px] leading-normal text-[#908d83]">
+                                    When {authorName} submits media it&apos;ll appear here as Round
+                                    1, ready for review.
+                                </div>
+                            )}
                         </div>
                     ) : (
                         threadRounds.map((round) => (
@@ -125,71 +117,13 @@ export const DeliverablePageClient = ({
                     )}
 
                     {/* Action area — gated by role + state */}
-                    {status === 'posted' ? (
-                        <div className="rounded-[13px] border border-[#e4f3c4] bg-[#f3f9e4] px-[18px] py-[15px]">
-                            <div className="text-sm font-bold text-[#3a4d12]">Posted — live</div>
-                            {deliverable.livePostUrl && (
-                                <a
-                                    href={deliverable.livePostUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="mt-1 inline-block break-all text-[13px] text-accent-text underline"
-                                >
-                                    {deliverable.livePostUrl}
-                                </a>
-                            )}
-                        </div>
-                    ) : canCompose ? (
-                        <SubmissionComposer
-                            deliverableId={deliverable._id}
-                            format={deliverable.format}
-                            draft={openDraft}
-                            title={
-                                status === 'changes_requested'
-                                    ? `Revision · Round ${rounds.length + 1}`
-                                    : status === 'draft' && openDraft
-                                      ? openDraft.roundLabel
-                                      : 'First submission · Round 1'
-                            }
-                            submitLabel={
-                                status === 'changes_requested'
-                                    ? 'Submit revision →'
-                                    : 'Submit for review →'
-                            }
-                        />
-                    ) : isAgent && status === 'in_review' && latest ? (
-                        <AgentReviewBox
-                            deliverableId={deliverable._id}
-                            roundLabel={latest.roundLabel}
-                        />
-                    ) : isInfluencer && status === 'approved' ? (
-                        <MarkPostedCard
-                            deliverableId={deliverable._id}
-                            reviewedByName={latest?.reviewedByName ?? null}
-                        />
-                    ) : (
-                        <WaitingHint
-                            dot={
-                                status === 'in_review'
-                                    ? '#637639'
-                                    : status === 'changes_requested'
-                                      ? '#ea7a2a'
-                                      : status === 'approved'
-                                        ? '#16a34a'
-                                        : '#a1a1aa'
-                            }
-                        >
-                            {status === 'in_review'
-                                ? 'Submitted — waiting on the agent to review.'
-                                : status === 'changes_requested'
-                                  ? `Changes requested — waiting on ${authorName}'s revision.`
-                                  : status === 'approved'
-                                    ? `Approved — waiting on ${authorName} to mark it posted.`
-                                    : status === 'draft'
-                                      ? `${authorName} has a draft in progress.`
-                                      : `Nothing to review yet — assigned to ${authorName}, no submission.`}
-                        </WaitingHint>
-                    )}
+                    <ActionArea
+                        deliverable={deliverable}
+                        authorName={authorName}
+                        canCompose={canCompose}
+                        isAgent={isAgent}
+                        isInfluencer={isInfluencer}
+                    />
                 </div>
             </div>
         </div>

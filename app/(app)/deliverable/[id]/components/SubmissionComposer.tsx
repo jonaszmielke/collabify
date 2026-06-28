@@ -1,6 +1,6 @@
 'use client'
 
-import { Round } from './types'
+import { errorMessage, Round } from './types'
 import { useUploader } from './useUploader'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -91,6 +91,18 @@ export const SubmissionComposer = ({
         else setSingle(asset)
     }
 
+    // Mirrors the server's validateForSubmit so submit never reaches the backend
+    // with an obviously-incomplete round.
+    const validateSubmit = (): string | null => {
+        if (!caption.trim()) return 'A caption is required'
+        if (isCarousel) {
+            if (tiles.length < 2) return 'A carousel needs at least 2 images'
+        } else if (!single) {
+            return 'Add the required media first.'
+        }
+        return null
+    }
+
     const run = async (action: 'draft' | 'submit') => {
         setError(null)
         const content = buildContent()
@@ -98,12 +110,19 @@ export const SubmissionComposer = ({
             setError('Add the required media first.')
             return
         }
+        if (action === 'submit') {
+            const invalid = validateSubmit()
+            if (invalid) {
+                setError(invalid)
+                return
+            }
+        }
         setBusy(true)
         try {
             if (action === 'draft') await saveDraft({ deliverableId, text: caption, content })
             else await submit({ deliverableId, text: caption, content })
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Something went wrong')
+            setError(errorMessage(e))
         } finally {
             setBusy(false)
         }
@@ -201,7 +220,7 @@ export const SubmissionComposer = ({
             )}
 
             <div className="mb-[7px] font-mono text-[10px] font-semibold uppercase tracking-[.13em] text-[#a8a498]">
-                Caption
+                Caption <span className="text-destructive">*</span>
             </div>
             <Textarea
                 value={caption}

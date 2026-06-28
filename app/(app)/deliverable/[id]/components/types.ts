@@ -1,5 +1,12 @@
 import { api } from '@/convex/_generated/api'
 import { FunctionReturnType } from 'convex/server'
+import { ConvexError } from 'convex/values'
+
+/** A clean, user-facing message for a caught mutation error — never leaks internals. */
+export const errorMessage = (e: unknown): string =>
+    e instanceof ConvexError && typeof e.data === 'string'
+        ? e.data
+        : 'Something went wrong. Please try again.'
 
 export type Deliverable = NonNullable<
     FunctionReturnType<typeof api.deliverables.getDeliverableById>

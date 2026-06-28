@@ -1,5 +1,6 @@
 'use client'
 
+import { errorMessage } from './types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api } from '@/convex/_generated/api'
@@ -25,7 +26,7 @@ export const MarkPostedCard = ({
         try {
             await markPosted({ deliverableId, livePostUrl: url })
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Something went wrong')
+            setError(errorMessage(e))
         } finally {
             setBusy(false)
         }

@@ -4,7 +4,7 @@ import type { QueryCtx } from './_generated/server'
 import { mutation, query } from './_generated/server'
 import { deliverableType, platform } from './schema'
 import { requireAgent, requireAssignedInfluencer, requireInfluencer, requireUser } from './users'
-import { v } from 'convex/values'
+import { ConvexError, v } from 'convex/values'
 
 type DerivedStatus =
     | 'assigned'
@@ -149,16 +149,16 @@ export const markPosted = mutation({
     args: { deliverableId: v.id('deliverables'), livePostUrl: v.string() },
     handler: async (ctx, { deliverableId, livePostUrl }) => {
         const deliverable = await ctx.db.get(deliverableId)
-        if (!deliverable) throw new Error('Deliverable not found')
+        if (!deliverable) throw new ConvexError('Deliverable not found')
 
         await requireAssignedInfluencer(ctx, deliverable)
 
         const latest = await getLatestSubmission(ctx, deliverableId)
         if (deriveStatus(deliverable, latest) !== 'approved')
-            throw new Error('Deliverable must be approved before posting')
+            throw new ConvexError('Deliverable must be approved before posting')
 
         const url = livePostUrl.trim()
-        if (!/^https?:\/\/\S+$/.test(url)) throw new Error('A valid live post URL is required')
+        if (!/^https?:\/\/\S+$/.test(url)) throw new ConvexError('A valid live post URL is required')
 
         await ctx.db.patch(deliverableId, { postedAt: Date.now(), livePostUrl: url })
     },
